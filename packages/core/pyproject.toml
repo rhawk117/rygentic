@@ -1,0 +1,17 @@
+[project]
+name = "rygentic-core"
+version = "0.1.0"
+description = "Validation building blocks shared by the rygentic tools"
+readme = "README.md"
+authors = [
+    { name = "rhawk117", email = "134738730+rhawk117@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "msgspec>=0.23.0",
+    "pyyaml>=6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

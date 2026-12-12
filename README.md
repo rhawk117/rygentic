@@ -49,7 +49,9 @@ Plugins can run commands on your machine. Read the [security policy](SECURITY.md
 | :-------------------------------- | :-------------------------------------------------------------------------------------- |
 | `.claude-plugin/marketplace.json` | The marketplace manifest. Its version always matches `pyproject.toml` |
 | `plugins` | One directory per plugin. Plugins with their own repository are git submodules |
+| `packages/core` | The [validation pieces](packages/core/README.md) the other packages share |
 | `packages/hooks` | The [Claude Code hooks](packages/hooks/README.md) used while working on this repository |
+| `packages/skilltool` | The [skill checks and trigger tuning](packages/skilltool/README.md) |
 | `.claude/rules` | The Python and testing conventions |
 
 ## License
