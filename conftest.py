@@ -1,5 +1,6 @@
 import os
 import tomllib
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,53 @@ def configure_hypothesis() -> None:
     hypothesis_profile = os.getenv('HYPOTHESIS_PROFILE', default_profile)
     settings.load_profile(hypothesis_profile)
 
+
 configure_hypothesis()
+
+
+TIER_NAMES = frozenset({'unit', 'integration', 'smoke'})
+
+
+def get_package_test_parts(root: Path, path: Path) -> tuple[str, ...]:
+    packages = root.joinpath('packages')
+    if not path.is_relative_to(packages):
+        return ()
+
+    _, directory, *parts = path.relative_to(packages).parts
+    return tuple(parts) if directory == 'tests' else ()
+
+
+def has_tier_directory(parts: tuple[str, ...]) -> bool:
+    return len(parts) > 1 and parts[0] in TIER_NAMES
+
+
+def is_test_module(config: pytest.Config, file_path: Path) -> bool:
+    return file_path.suffix == '.py' and any(
+        fnmatch(file_path.name, pattern) for pattern in config.getini('python_files')
+    )
+
+
+def pytest_collect_file(file_path: Path, parent: pytest.Collector) -> None:
+    if not is_test_module(parent.config, file_path):
+        return
+
+    parts = get_package_test_parts(parent.config.rootpath, file_path)
+    if not parts or has_tier_directory(parts):
+        return
+
+    tiers = ', '.join(sorted(TIER_NAMES))
+    message = (
+        f'{file_path} is not under packages/<package>/tests/<tier>/, '
+        f'where the tier is one of the directories {tiers}'
+    )
+    raise pytest.UsageError(message)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    for item in items:
+        parts = get_package_test_parts(config.rootpath, item.path)
+        if has_tier_directory(parts):
+            item.add_marker(parts[0])
 
 
 @pytest.fixture

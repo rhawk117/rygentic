@@ -1,10 +1,10 @@
 [environment]
 python-version = "3.14"
 python-platform = "all"
-root = ["packages", "tests"]
+root = ["packages"]
 
 [src]
-include = ["packages", "tests"]
+include = ["packages"]
 respect-ignore-files = true
 exclude-scripts = true
 
@@ -24,7 +24,7 @@ possibly-missing-attribute = "warn"
 possibly-missing-import = "warn"
 possibly-unresolved-reference = "warn"
 unsound-assignment = "warn"
-unsound-return-statement = "warn"
+unsound-return = "warn"
 unsound-yield = "warn"
 unsupported-dynamic-base = "warn"
 
@@ -36,6 +36,6 @@ output-format = "full"
 include = ["**/tests/**"]
 
 [overrides.rules]
-unresolved-import = "ignore"
+import-not-found = "ignore"
 unsound-assignment = "ignore"
-unsound-return-statement = "ignore"
+unsound-return = "ignore"

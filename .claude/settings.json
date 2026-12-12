@@ -1,1 +1,72 @@
-{}
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--quiet",
+              "--frozen",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "--package",
+              "rygentic-hooks",
+              "rygentic-hooks",
+              "PreToolUse"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--quiet",
+              "--frozen",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "--package",
+              "rygentic-hooks",
+              "rygentic-hooks",
+              "PostToolUse"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--quiet",
+              "--frozen",
+              "--project",
+              "${CLAUDE_PROJECT_DIR}",
+              "--package",
+              "rygentic-hooks",
+              "rygentic-hooks",
+              "Stop"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
