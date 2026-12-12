@@ -1,4 +1,4 @@
-"""Formats Python files after a Write or Edit and reports diagnostics after a Read."""
+"""Fixes and formats Python files after a Write or Edit and reports diagnostics after a Read."""
 
 import asyncio
 import re
@@ -11,33 +11,49 @@ from rygentic_hooks.toolchain import PythonSources
 
 if TYPE_CHECKING:
     from rygentic_hooks.claude import PostToolUse
-    from rygentic_hooks.toolchain import Toolchain
+    from rygentic_hooks.toolchain import CompletedRun, Toolchain
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class FormatHandler:
     toolchain: Toolchain
     sources: PythonSources = field(default_factory=PythonSources)
-    notice: str = 'This file was automatically formatted.'
+    notice: str = 'This file was automatically fixed and formatted.'
+    deferred_fixes: str = 'F401'
 
     async def handle(self, payload: PostToolUse) -> PostToolUseOutput | None:
         call = read_file_tool_call(payload)
         if not isinstance(call, Write | Edit):
             return None
 
-        if not self.sources.includes(Path(call.tool_input.file_path)):
+        file_path = call.tool_input.file_path
+        if not self.sources.includes(Path(file_path)):
             return None
 
-        formatting = await self.toolchain.run_tool(
-            'ruff', 'format', '--exit-non-zero-on-format', call.tool_input.file_path
-        )
-        if formatting.failed:
-            return PostToolUseOutput(additional_context=formatting.failure)
+        runs = (await self.fix_lint(file_path), await self.format_source(file_path))
+        if failures := [run.failure for run in runs if run.failed]:
+            return PostToolUseOutput(additional_context='\n'.join(failures))
 
-        if formatting.flagged:
+        if any(run.flagged for run in runs):
             return PostToolUseOutput(additional_context=self.notice)
 
         return None
+
+    async def fix_lint(self, file_path: str) -> CompletedRun:
+        return await self.toolchain.run_tool(
+            'ruff',
+            'check',
+            '--fix-only',
+            '--exit-non-zero-on-fix',
+            '--unfixable',
+            self.deferred_fixes,
+            file_path,
+        )
+
+    async def format_source(self, file_path: str) -> CompletedRun:
+        return await self.toolchain.run_tool(
+            'ruff', 'format', '--exit-non-zero-on-format', file_path
+        )
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

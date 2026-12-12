@@ -6,7 +6,7 @@ The hooks this repository runs in its own Claude Code sessions. `.claude/setting
 | Event | Handlers, in order |
 | :- | :- |
 | `PreToolUse` | Asks before a Write or Edit adds a lint or type suppression |
-| `PostToolUse` | Formats after a Write or Edit, then reports ruff and ty findings after a Read |
+| `PostToolUse` | Applies safe ruff fixes and formats after a Write or Edit, then reports ruff and ty findings after a Read |
 | `Stop` | Reminds Claude of the project checks when Python files changed since the last reminder |
 
 To add behavior to an event, write a handler and add it to that event's `HookChain` in `main.py`.
