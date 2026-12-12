@@ -67,6 +67,20 @@ repos:
         groups: [python]
         priority: 11
 
+      - id: uv-export
+        name: vibe-code requirements
+        args:
+          - --quiet
+          - --frozen
+          - --package=rygentic-skilltool
+          - --no-dev
+          - --no-emit-workspace
+          - --no-header
+          - --output-file=plugins/vibe-code/requirements.txt
+        files: ^(uv\.lock|plugins/vibe-code/requirements\.txt)$
+        groups: [python, format]
+        priority: 11
+
   - repo: local
     hooks:
       - id: ruff-fix
