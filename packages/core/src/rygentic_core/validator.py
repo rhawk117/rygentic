@@ -10,6 +10,7 @@ import msgspec
 
 from rygentic_core.errors import (
     ClaudeMissingError,
+    ClaudeNotStartedError,
     UnexplainedFailureError,
     UnreadableReportError,
 )
@@ -64,6 +65,22 @@ def parse_report(output: str | bytes, *, include_manifest: bool = True) -> list[
     return list(chain.from_iterable(section.findings for section in sections))
 
 
+async def start_validation(executable: str, target: Path) -> asyncio.subprocess.Process:
+    try:
+        return await asyncio.create_subprocess_exec(
+            executable,
+            'plugin',
+            'validate',
+            str(target),
+            '--json',
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    except OSError as problem:
+        raise ClaudeNotStartedError(executable=executable, reason=str(problem)) from problem
+
+
 @dataclass(slots=True, kw_only=True, frozen=True)
 class ClaudeValidator:
     executable: str = 'claude'
@@ -73,16 +90,7 @@ class ClaudeValidator:
         if resolved is None:
             raise ClaudeMissingError(executable=self.executable)
 
-        process = await asyncio.create_subprocess_exec(
-            resolved,
-            'plugin',
-            'validate',
-            str(target),
-            '--json',
-            stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
+        process = await start_validation(resolved, target)
         output, errors = await process.communicate()
         exit_code = await process.wait()
         findings = parse_report(output, include_manifest=include_manifest)

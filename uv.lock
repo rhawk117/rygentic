@@ -5,8 +5,12 @@ requires-python = ">=3.14"
 [manifest]
 members = [
     "rygentic",
+    "rygentic-agenttool",
     "rygentic-core",
     "rygentic-hooks",
+    "rygentic-hooktool",
+    "rygentic-prosetool",
+    "rygentic-ruletool",
     "rygentic-skilltool",
 ]
 
@@ -611,6 +615,21 @@ test = [
 ]
 
 [[package]]
+name = "rygentic-agenttool"
+version = "0.1.0"
+source = { editable = "packages/agenttool" }
+dependencies = [
+    { name = "msgspec" },
+    { name = "rygentic-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "msgspec", specifier = ">=0.23.0" },
+    { name = "rygentic-core", editable = "packages/core" },
+]
+
+[[package]]
 name = "rygentic-core"
 version = "0.1.0"
 source = { editable = "packages/core" }
@@ -635,6 +654,51 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "msgspec", specifier = ">=0.23.0" }]
+
+[[package]]
+name = "rygentic-hooktool"
+version = "0.1.0"
+source = { editable = "packages/hooktool" }
+dependencies = [
+    { name = "msgspec" },
+    { name = "rygentic-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "msgspec", specifier = ">=0.23.0" },
+    { name = "rygentic-core", editable = "packages/core" },
+]
+
+[[package]]
+name = "rygentic-prosetool"
+version = "0.1.0"
+source = { editable = "packages/prosetool" }
+dependencies = [
+    { name = "msgspec" },
+    { name = "rygentic-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "msgspec", specifier = ">=0.23.0" },
+    { name = "rygentic-core", editable = "packages/core" },
+]
+
+[[package]]
+name = "rygentic-ruletool"
+version = "0.1.0"
+source = { editable = "packages/ruletool" }
+dependencies = [
+    { name = "msgspec" },
+    { name = "rygentic-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "msgspec", specifier = ">=0.23.0" },
+    { name = "rygentic-core", editable = "packages/core" },
+]
 
 [[package]]
 name = "rygentic-skilltool"

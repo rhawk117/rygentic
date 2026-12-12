@@ -6,7 +6,11 @@ from typing import TYPE_CHECKING
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
-from rygentic_core.errors import ClaudeMissingError, UnexplainedFailureError
+from rygentic_core.errors import (
+    ClaudeMissingError,
+    ClaudeNotStartedError,
+    UnexplainedFailureError,
+)
 from rygentic_core.findings import error
 from rygentic_core.validator import ClaudeValidator
 
@@ -77,3 +81,15 @@ class TestClaudeValidator:
 
         with pytest.raises(ClaudeMissingError, match='no-such-claude is not on PATH'):
             await validator.validate(tmp_path)
+
+    @pytest.mark.regression
+    async def test_an_executable_that_does_not_start_is_named(self, tmp_path: Path) -> None:
+        executable = tmp_path.joinpath('claude')
+        executable.write_text('#!/no/such/interpreter\n', encoding='utf-8')
+        executable.chmod(0o700)
+        validator = ClaudeValidator(executable=str(executable))
+
+        with pytest.raises(ClaudeNotStartedError) as raised:
+            await validator.validate(tmp_path)
+
+        assert raised.value.executable == str(executable)

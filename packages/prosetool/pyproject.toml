@@ -1,0 +1,23 @@
+[project]
+name = "rygentic-prosetool"
+version = "0.1.0"
+description = "Reports the mechanical signs of AI-generated prose in Markdown and plain text"
+readme = "README.md"
+authors = [
+    { name = "rhawk117", email = "134738730+rhawk117@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "msgspec>=0.23.0",
+    "rygentic-core",
+]
+
+[project.scripts]
+rygentic-prosetool = "rygentic_prosetool.main:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+rygentic-core = { workspace = true }

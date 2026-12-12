@@ -1,8 +1,9 @@
 """Validates a Claude Code skill and tunes the description that makes it load."""
 
 import argparse
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING
 
+from rygentic_core.cli import Arguments
 from rygentic_core.validator import ClaudeValidator
 
 from rygentic_skilltool.tune.command import configure_tune
@@ -12,15 +13,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from rygentic_core.validator import PluginValidator
-
-
-@runtime_checkable
-class CommandHandler(Protocol):
-    def handle(self, arguments: argparse.Namespace) -> int: ...
-
-
-class Arguments(argparse.Namespace):
-    handler: CommandHandler
 
 
 def create_parser(validator: PluginValidator) -> argparse.ArgumentParser:

@@ -1,12 +1,11 @@
 """The `validate` command."""
 
 import asyncio
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from rygentic_core.errors import CannotCheckError
+from rygentic_core.cli import report_check
 from rygentic_core.findings import Verdict
 
 from rygentic_skilltool.validate.skill import directory_name_of, validate_skill
@@ -16,7 +15,19 @@ if TYPE_CHECKING:
 
     from rygentic_core.validator import PluginValidator
 
-COULD_NOT_CHECK = 2
+
+@dataclass(slots=True, kw_only=True, frozen=True)
+class SkillCheck:
+    skill_dir: Path
+    strict: bool
+    validator: PluginValidator
+
+    def run(self) -> Verdict:
+        return Verdict(
+            label=directory_name_of(self.skill_dir),
+            findings=tuple(asyncio.run(validate_skill(self.skill_dir, self.validator))),
+            strict=self.strict,
+        )
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -24,20 +35,12 @@ class ValidateHandler:
     validator: PluginValidator
 
     def handle(self, arguments: argparse.Namespace) -> int:
-        skill_dir = arguments.skill_dir
-        try:
-            findings = asyncio.run(validate_skill(skill_dir, self.validator))
-        except CannotCheckError as problem:
-            print(f'error: {problem}', file=sys.stderr)
-            return COULD_NOT_CHECK
-
-        verdict = Verdict(
-            label=directory_name_of(skill_dir),
-            findings=tuple(findings),
+        check = SkillCheck(
+            skill_dir=arguments.skill_dir,
             strict=arguments.strict,
+            validator=self.validator,
         )
-        print(verdict.render())
-        return verdict.exit_code
+        return report_check(check)
 
 
 def configure_validate(parser: argparse.ArgumentParser, validator: PluginValidator) -> None:

@@ -6,15 +6,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from rygentic_core.errors import UnparsedFrontmatterError, UnreadableFileError
 from rygentic_core.findings import count_level, error
 from rygentic_core.frontmatter import parse_markdown
 
 from rygentic_skilltool.validate.body import check_body
-from rygentic_skilltool.validate.errors import (
-    SkillDirectoryMissingError,
-    UnparsedFrontmatterError,
-    UnreadableSkillError,
-)
+from rygentic_skilltool.validate.errors import SkillDirectoryMissingError
 from rygentic_skilltool.validate.fields import check_fields
 
 if TYPE_CHECKING:
@@ -40,7 +37,7 @@ def staged_copy(skill_dir: Path) -> Generator[Path]:
         try:
             shutil.copytree(skill_dir, target, symlinks=True)
         except OSError as problem:
-            raise UnreadableSkillError(path=skill_dir, reason=str(problem)) from problem
+            raise UnreadableFileError(path=skill_dir, reason=str(problem)) from problem
 
         yield skills
 
@@ -67,7 +64,7 @@ def check_skill(skill_dir: Path, *, builtin_errored: bool = False) -> list[Findi
     try:
         text = skill_md.read_text(encoding='utf-8')
     except OSError as problem:
-        raise UnreadableSkillError(path=skill_md, reason=str(problem)) from problem
+        raise UnreadableFileError(path=skill_md, reason=str(problem)) from problem
     except UnicodeError:
         return [error(f'{skill_md} is not valid UTF-8')]
 

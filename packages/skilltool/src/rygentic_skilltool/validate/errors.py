@@ -12,19 +12,3 @@ class SkillDirectoryMissingError(CannotCheckError):
     def __init__(self, *, path: Path) -> None:
         self.path = path
         super().__init__(f'{path} is not a directory')
-
-
-class UnreadableSkillError(CannotCheckError):
-    def __init__(self, *, path: Path, reason: str) -> None:
-        self.path = path
-        self.reason = reason
-        super().__init__(f'could not read {path}: {reason}')
-
-
-class UnparsedFrontmatterError(CannotCheckError):
-    def __init__(self, *, path: Path, reason: str) -> None:
-        self.path = path
-        self.reason = reason
-        super().__init__(
-            f'{path}: frontmatter is not valid YAML ({reason}); the field checks could not run'
-        )
