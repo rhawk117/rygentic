@@ -2,6 +2,8 @@
 
 Battle-tested language from Anthropic's prompting guidance, adapted for embedding inside generated prompts. Each entry: when to include it, and the snippet. Adapt phrasing to the task; these are ingredients, not boilerplate to paste verbatim. Most prompts need one or two of these at most; adding all of them buries the task.
 
+The target model's guide wins over this file. When it has a block for the same risk, use that block, and when it says to remove something, leave out the snippet that does it.
+
 ## Scope guard (anti-overengineering)
 
 Include when: the task is a focused change in an existing codebase (bugfixes, small features) where agents tend to "improve" surrounding code, add speculative flexibility, or annotate untouched code.
@@ -69,7 +71,7 @@ comes later, in a separate session, after review.
 
 ## Risky-action gate
 
-Include when: the run is unattended and could touch anything hard to reverse: deletions, force-pushes, migrations, anything visible to other people or shared systems.
+Include when: the run could touch anything hard to reverse: deletions, force-pushes, migrations, anything visible to other people or shared systems.
 
 ```text
 Local, reversible actions (editing files, running tests) are fine. For anything
@@ -78,6 +80,8 @@ force-pushing, schema migrations, posting comments, touching shared infra), stop
 and ask first. When blocked, don't reach for destructive shortcuts like
 --no-verify or discarding unfamiliar files.
 ```
+
+When nobody is there to answer, replace "stop and ask first" with "skip it, finish the rest, and list it in the report".
 
 ## Temp-file hygiene
 
@@ -94,7 +98,7 @@ Not a snippet but a structural rule for the generated prompt itself: when the pr
 
 ## Self-check
 
-Include when: correctness is checkable by inspection at the end (math, parsing, tricky logic) and no test suite covers it. Skip when the verification gate already catches errors, and skip for frontier models that self-verify by default, because redundant checking burns tokens without catching more.
+Include when: correctness is checkable by inspection at the end (math, parsing, tricky logic) and no test suite covers it. Skip when the verification gate already catches errors, and skip for Opus 5.5 and Fable 5.2, which check their own work, because redundant checking burns tokens without catching more.
 
 ```text
 Before finishing, re-verify your result against the requirements above and

@@ -9,7 +9,7 @@ Skills for building Claude Code skills, subagents, hooks and rules, and for clea
 | `create-subagent` | Asks what the agent does and which tools it may use, then writes the agent file, validates it and gives you a prompt to dispatch it with |
 | `create-hooks` | Turns a description, or the conventions of your repository, into a hook script and its settings entry, and tests both on sample payloads |
 | `create-rules` | Writes a `.claude/rules` file from your conventions, and sends the ones a linter, hook or skill handles better there instead |
-| `promptlint` | Writes or reviews a prompt for a coding agent |
+| `promptlint` | Writes or reviews a prompt for the Claude model that will run it, following Anthropic's prompting guide for that model |
 | `humanizer` | Rewrites prose so it reads as if a person wrote it, and keeps every fact |
 
 ## Install
