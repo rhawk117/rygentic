@@ -15,7 +15,7 @@
     {
       "name": "vibe-code",
       "source": "./plugins/vibe-code",
-      "description": "Skills for building Claude Code skills and tuning when they trigger, with the command-line checks they run.",
+      "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run.",
       "category": "development"
     }
   ]

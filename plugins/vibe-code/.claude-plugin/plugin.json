@@ -3,7 +3,7 @@
   "name": "vibe-code",
   "displayName": "vibe-code",
   "version": "0.5.0",
-  "description": "Skills for building Claude Code skills and tuning when they trigger, with the command-line checks they run. Needs uv on PATH.",
+  "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run. Needs uv on PATH.",
   "author": {
     "name": "rhawk117"
   },
@@ -11,6 +11,11 @@
     "skills",
     "evals",
     "triggering",
+    "subagents",
+    "hooks",
+    "rules",
+    "prompts",
+    "writing",
     "plugin-authoring"
   ]
 }

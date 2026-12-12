@@ -72,6 +72,10 @@ repos:
         args:
           - --quiet
           - --frozen
+          - --package=rygentic-agenttool
+          - --package=rygentic-hooktool
+          - --package=rygentic-prosetool
+          - --package=rygentic-ruletool
           - --package=rygentic-skilltool
           - --no-dev
           - --no-emit-workspace

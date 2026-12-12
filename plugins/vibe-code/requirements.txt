@@ -46,7 +46,11 @@ msgspec==0.23.0 \
     --hash=sha256:f4e62d63f609cf523c658098bd8d54d2e45d169f521649feff2b1855283fd526 \
     --hash=sha256:fea7eeada89851826e240bba0cd29e7f406d83653a614dddf8c32232aca0425f
     # via
+    #   rygentic-agenttool
     #   rygentic-core
+    #   rygentic-hooktool
+    #   rygentic-prosetool
+    #   rygentic-ruletool
     #   rygentic-skilltool
 pyyaml==6.0.4 \
     --hash=sha256:070c22b6f490d6cc30912be9fb9ab1af9c752769b39b53616f6510c3f038ee6a \

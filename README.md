@@ -27,7 +27,7 @@ A [Claude Code](https://code.claude.com/docs) plugin marketplace for AI-enabled 
 | Plugin | What it does |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | [`terraform-harness`](https://github.com/rhawk117/cc-terraform-harness#readme) | Works on Terraform and IaC repositories: an MCP server, subagents, skills, terraform-ls, and hooks that format and check `.tf` files |
-| [`vibe-code`](plugins/vibe-code/README.md) | Skills for building Claude Code skills and tuning when they trigger, with the command-line checks they run |
+| [`vibe-code`](plugins/vibe-code/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run |
 
 ## Install
 
