@@ -4,6 +4,7 @@ set -euo pipefail
 readonly LOGGING_UTILS="./scripts/log.sh"
 readonly CLAUDE_CODE_RELEASE_CHANNEL="stable"
 readonly CLAUDE_CODE_PACKAGE="@anthropic-ai/claude-code"
+readonly MARKETPLACE_MANIFEST=".claude-plugin/marketplace.json"
 
 setup_environment() {
   local repository_root
@@ -30,8 +31,18 @@ install_claude_code() {
 }
 
 validate_plugin() {
+  local plugin_count
+  local -a options=(--strict)
+
   log::step "Validating Plugin Contents"
-  claude plugin validate --strict .
+  plugin_count=$(jq -er '.plugins | length' "$MARKETPLACE_MANIFEST")
+
+  if ((plugin_count == 0)); then
+    log::warn "The marketplace has no plugins yet; validating without --strict."
+    options=()
+  fi
+
+  claude plugin validate "${options[@]}" .
   log::step_end
 }
 
