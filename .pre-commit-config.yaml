@@ -12,8 +12,6 @@ default_install_hook_types:
   - post-merge
   - post-rewrite
 
-
-
 priorities:
   lint: 100
 
