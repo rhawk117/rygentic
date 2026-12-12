@@ -1,2 +1,9 @@
-# rygentic
-A claude code plugin marketplace with all of my daily drivers and plugins.
+<div align="center">
+
+# rygentic marketplace
+
+[![License](https://img.shields.io/github/license/rhawk117/rygentic)](LICENSE)
+
+</div>
+
+---
