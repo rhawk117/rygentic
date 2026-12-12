@@ -1,0 +1,62 @@
+[project]
+name = "rygentic"
+version = "0.1.0"
+description = "My personal claude code plugin marketplace"
+readme = "README.md"
+authors = [
+    { name = "rhawk117", email = "134738730+rhawk117@users.noreply.github.com" },
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+check = [
+    "mdformat>=1.0.0",
+    "mdformat-frontmatter>=2.2.0",
+    "prek>=0.6.1",
+    "ruff>=0.17.7",
+    "shellcheck-py>=0.11.0.1",
+    "shfmt-py>=4.3.0",
+    "ty>=1.4.0",
+]
+test = [
+    "anyio>=4.16.0",
+    "hypothesis>=6.173.2",
+    "pytest>=9.2.0",
+    "pytest-anyio>=0.0.0",
+    "pytest-cov>=7.1.0",
+    "pytest-randomly>=5.1.0",
+    "pytest-xdist>=3.9.0",
+]
+security = ["pysentry-rs>=0.5.0"]
+dev = [
+    { include-group = "check" },
+    { include-group = "test" },
+    { include-group = "security" },
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+
+[tool.pysentry]
+version = 1
+
+[tool.pysentry.defaults]
+format = "sarif"
+fail_on = "high"
+scope = "all"
+
+[tool.pysentry.sources]
+enabled = ["pypa", "pypi", "osv"]
+
+[tool.pysentry.maintenance]
+forbid_quarantined = true
+
+[tool.mdformat]
+wrap = 'keep'
+number = true
+end_of_line = 'lf'
