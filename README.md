@@ -10,37 +10,33 @@ ______________________________________________________________________
 
 A [Claude Code](https://code.claude.com/docs) plugin marketplace for AI-enabled software development.
 
-> [!NOTE]
-> The marketplace has no plugins yet. The first ones are on their way.
+## Plugins
+
+| Plugin | What it does |
+| :- | :- |
+| [`terraform-harness`](https://github.com/rhawk117/cc-terraform-harness#readme) | Works on Terraform and IaC repositories: an MCP server, subagents, skills, terraform-ls, and hooks that format and check `.tf` files |
 
 ## Install
 
-Add the marketplace in Claude Code, then browse its plugins with `/plugin`:
+Add the marketplace in Claude Code, then install a plugin from it:
 
 ```text
 /plugin marketplace add rhawk117/rygentic
+/plugin install terraform-harness@rygentic
 ```
+
+Each plugin's README lists the tools it needs.
 
 Plugins can run commands on your machine. Read the [security policy](SECURITY.md) before you enable one.
 
 ## Development
 
-You need [uv](https://docs.astral.sh/uv/) and `jq`. The setup script installs the git hooks and syncs the dependencies:
-
-```bash
-bash scripts/setup.sh
-```
-
-Run the checks before you open a pull request:
-
-```bash
-uv run prek run --all-files
-uv run pytest
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the setup, how plugins are added and updated, and how the marketplace is versioned.
 
 | Path | Contents |
 | :- | :- |
 | `.claude-plugin/marketplace.json` | The marketplace manifest. Its version always matches `pyproject.toml` |
+| `plugins` | One directory per plugin. Plugins with their own repository are git submodules |
 | `packages/hooks` | The [Claude Code hooks](packages/hooks/README.md) used while working on this repository |
 | `.claude/rules` | The Python and testing conventions |
 

@@ -12,7 +12,7 @@ main() {
   # shellcheck disable=SC1090
   source "$LOGGING_UTILS"
 
-  project_version=$(uv version --short)
+  project_version=$(uv version --short --color never)
   marketplace_version=$(jq -r '.version // "unset"' "$MARKETPLACE_MANIFEST")
 
   if [[ "$project_version" != "$marketplace_version" ]]; then

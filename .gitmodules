@@ -1,0 +1,3 @@
+[submodule "plugins/terraform-harness"]
+	path = plugins/terraform-harness
+	url = https://github.com/rhawk117/cc-terraform-harness.git
