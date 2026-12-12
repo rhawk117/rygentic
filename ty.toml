@@ -5,7 +5,7 @@ root = ["packages"]
 
 [src]
 include = ["packages"]
-exclude = ["plugins/terraform-harness"]
+exclude = ["plugins/hudmaxx", "plugins/terraform-harness"]
 respect-ignore-files = true
 exclude-scripts = true
 

@@ -17,6 +17,12 @@
       "source": "./plugins/cookbook",
       "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run.",
       "category": "development"
+    },
+    {
+      "name": "hudmaxx",
+      "source": "./plugins/hudmaxx",
+      "description": "A heads-up display mod for Claude Code: a status line, usage gauges, a tools box, reply cards and agent rows, with warnings about context, cache, loop and usage pace problems.",
+      "category": "development"
     }
   ]
 }
