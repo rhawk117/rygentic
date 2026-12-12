@@ -29,7 +29,7 @@ copy the shape, never the names.
 - Procedural OO: frozen public data and policy types define the domain, module-level functions move values through it, dependencies are built at the edge and injected, side effects are pushed outward.
 - Push each decision to the layer that holds the information it needs.
 - Never hand-roll what the stdlib, an installed package or the codebase's own helpers already own (pathlib, textwrap, contextlib, shutil, Pydantic or msgspec validation). Never override a default without a demonstrated issue.
-- File names carry the layer. `packages/mcp` is split into the seven layer directories `server/`, `services/`, `stores/`, `policy/`, `adapters/`, `interfaces/` and `schemas/`, with one module per domain in each. Every other package keeps one package per concept, with the same layer-named files in each: `domain.py`, `schemas.py`, `store.py` or `repository.py`, `services.py` or `use_cases.py`, `policy.py`, `errors.py`, `util.py`. Any of them may grow into a package. No Python file over 300 lines, except `server/tools.py`.
+- File names carry the layer. A small package stays flat. A larger one keeps one package per concept, with the same layer-named files in each: `domain.py`, `schemas.py`, `store.py` or `repository.py`, `services.py` or `use_cases.py`, `policy.py`, `errors.py`, `util.py`. Any of them may grow into a package. No Python file over 300 lines.
 
 ## Classes and values
 

@@ -25,7 +25,7 @@ These rules add to the Python rules, which still apply in full.
 - Each package owns its tests, in `packages/<package>/tests/<marker>/`, where the marker is `unit`, `integration` or `smoke`. There is no root `tests/`.
 - Below the marker directory, the layout mirrors the package source: `src/<package>/main.py` is tested by `tests/unit/test_main.py`. When that file gets too big, it becomes a directory named after the module, `tests/unit/main/test_*.py`. Never group by module above the marker (`tests/main/unit/`).
 - The marker directory sets the tier. The root `conftest.py` marks each test from it, and a test module outside a marker directory fails collection. Never write a tier mark by hand.
-- `unit` tests use fakes and memory. `integration` tests touch SQLite (file or in-memory), real git, a child process or the filesystem. `smoke` tests run an entry-point concept through real resources (`open_state`).
+- `unit` tests use fakes and memory. `integration` tests touch SQLite (file or in-memory), real git, a child process or the filesystem. `smoke` tests run an entry point through real resources.
 
 ## Helpers
 
