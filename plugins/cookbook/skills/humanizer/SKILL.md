@@ -6,7 +6,7 @@ description: >-
   Rewrite or review prose to remove signs of AI-generated writing (puffery, AI vocabulary, em dashes, chatbot artifacts, stacked hedging, formulaic structure) while keeping every fact and the author's voice. Use when editing, reviewing, or humanizing text, Markdown files, docs, READMEs, PR descriptions, or commit messages, and when another task wants natural human-sounding prose as its final step.
 when_to_use: >-
   Trigger on "humanize this", "make this sound less like AI", "remove the AI slop", "de-slop", "this sounds like ChatGPT", "check this for AI tells", "clean up this README", or any request to make generated text read as if a person wrote it.
-compatibility: Claude Code only (uses Claude Code frontmatter extensions). Needs the rygentic-prosetool command of the vibe-code plugin, which needs uv on PATH.
+compatibility: Claude Code only (uses Claude Code frontmatter extensions). Needs the rygentic-prosetool command of the cookbook plugin, which needs uv on PATH.
 ---
 
 # Humanizer

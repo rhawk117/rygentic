@@ -1,4 +1,4 @@
-# vibe-code
+# cookbook
 
 Skills for building Claude Code skills, subagents, hooks and rules, and for cleaning up prompts and prose.
 
@@ -16,7 +16,7 @@ Skills for building Claude Code skills, subagents, hooks and rules, and for clea
 
 ```text
 /plugin marketplace add rhawk117/rygentic
-/plugin install vibe-code@rygentic
+/plugin install cookbook@rygentic
 ```
 
 The plugin needs [uv](https://docs.astral.sh/uv/) on PATH. The first run of a check downloads its pinned dependencies, and Python 3.14 if you don't have it.

@@ -25,7 +25,7 @@ def agent_directory_cases() -> pytest.MarkDecorator:
 
 @pytest.fixture
 def filled_template(repository_root: Path) -> str:
-    skill = repository_root.joinpath('plugins', 'vibe-code', 'skills', 'create-subagent')
+    skill = repository_root.joinpath('plugins', 'cookbook', 'skills', 'create-subagent')
     template = skill.joinpath('assets', 'agent.template.md').read_text(encoding='utf-8')
     return template.replace('NAME', 'demo-agent').replace('MODEL', 'sonnet')
 

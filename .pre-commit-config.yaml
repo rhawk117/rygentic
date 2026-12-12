@@ -68,7 +68,7 @@ repos:
         priority: 11
 
       - id: uv-export
-        name: vibe-code requirements
+        name: cookbook requirements
         args:
           - --quiet
           - --frozen
@@ -80,8 +80,8 @@ repos:
           - --no-dev
           - --no-emit-workspace
           - --no-header
-          - --output-file=plugins/vibe-code/requirements.txt
-        files: ^(uv\.lock|plugins/vibe-code/requirements\.txt)$
+          - --output-file=plugins/cookbook/requirements.txt
+        files: ^(uv\.lock|plugins/cookbook/requirements\.txt)$
         groups: [python, format]
         priority: 11
 

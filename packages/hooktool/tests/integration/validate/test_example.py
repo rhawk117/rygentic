@@ -24,7 +24,7 @@ class TestExampleHooks:
     def test_the_example_passes_strict_validation(
         self, repository_root: Path, tmp_path: Path
     ) -> None:
-        skill = repository_root.joinpath('plugins', 'vibe-code', 'skills', 'create-hooks')
+        skill = repository_root.joinpath('plugins', 'cookbook', 'skills', 'create-hooks')
         example = skill.joinpath('assets', 'hooks.example.json').read_text(encoding='utf-8')
         settings = tmp_path.joinpath('.claude', 'settings.json')
         write_files(tmp_path, {'.claude/settings.json': example, **self.list_scripts(example)})

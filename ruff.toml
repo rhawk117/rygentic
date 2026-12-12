@@ -5,7 +5,7 @@ extend-exclude = ["plugins/terraform-harness"]
 show-fixes = true
 
 [per-file-target-version]
-"plugins/vibe-code/skills/create-hooks/assets/hook.template.py" = "py312" # users run it with system python3
+"plugins/cookbook/skills/create-hooks/assets/hook.template.py" = "py312" # users run it with system python3
 
 [lint]
 preview = true
@@ -83,7 +83,7 @@ ignore = [
     "TID251",  # tests write input and read output back with the standard library, independent of the codec under test
 ]
 
-"plugins/vibe-code/skills/create-hooks/assets/hook.template.py" = [
+"plugins/cookbook/skills/create-hooks/assets/hook.template.py" = [
     "S603",   # the script runs fixed argument lists, never text from the payload
     "BLE001", # a hook must turn every internal error into its failure posture, not a traceback
 ]

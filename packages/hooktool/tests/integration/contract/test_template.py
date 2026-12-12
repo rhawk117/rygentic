@@ -126,7 +126,7 @@ class TemplateHook:
 
 @pytest.fixture
 def template_hook(repository_root: Path, tmp_path: Path) -> TemplateHook:
-    skill = repository_root.joinpath('plugins', 'vibe-code', 'skills', 'create-hooks')
+    skill = repository_root.joinpath('plugins', 'cookbook', 'skills', 'create-hooks')
     return TemplateHook(
         script=skill.joinpath('assets', 'hook.template.py'),
         payloads=skill.joinpath('scripts', 'payloads'),
