@@ -2,10 +2,10 @@
 
 set -euo pipefail
 
-readonly PACKAGE_NAME="${PACKAGE_NAME:-mightymodels-plugin}"
+readonly PACKAGE_NAME="${PACKAGE_NAME:-rygentic}"
 readonly VERSION_BUMP="${VERSION_BUMP:-recover}"
 readonly LOGGING_UTILS="./scripts/log.sh"
-readonly PLUGIN_MANIFEST=".claude-plugin/plugin.json"
+readonly MARKETPLACE_MANIFEST=".claude-plugin/marketplace.json"
 readonly RELEASE_BOT_USERNAME="github-actions[bot]"
 readonly RELEASE_BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -19,7 +19,7 @@ main() {
 
   if [[ "$VERSION_BUMP" != recover ]]; then
     bump_release
-    synchronize_plugin_manifest
+    synchronize_marketplace_manifest
     record_version_bump
   fi
 
@@ -60,10 +60,10 @@ validate_current_release() {
   release_tag="v${release_version}"
 
   local manifest_version
-  manifest_version=$(jq -er '.version | strings' "$PLUGIN_MANIFEST")
+  manifest_version=$(jq -er '.version | strings' "$MARKETPLACE_MANIFEST")
 
   [[ "$manifest_version" == "$release_version" ]] ||
-    panic "Plugin manifest and package versions differ."
+    panic "Marketplace manifest and package versions differ."
 
   git show-ref --verify --quiet "refs/tags/$release_tag" ||
     panic "Previous release tag does not exist: $release_tag"
@@ -88,14 +88,14 @@ bump_release() {
   log::step_end
 }
 
-synchronize_plugin_manifest() {
-  log::step "Synchronize Plugin Manifest"
+synchronize_marketplace_manifest() {
+  log::step "Synchronize Marketplace Manifest"
 
   jq --arg version "$release_version" \
     '.version = $version' \
-    "$PLUGIN_MANIFEST" >"${PLUGIN_MANIFEST}.tmp"
+    "$MARKETPLACE_MANIFEST" >"${MARKETPLACE_MANIFEST}.tmp"
 
-  mv "${PLUGIN_MANIFEST}.tmp" "$PLUGIN_MANIFEST"
+  mv "${MARKETPLACE_MANIFEST}.tmp" "$MARKETPLACE_MANIFEST"
   uv lock --check
 
   log::step_end
@@ -107,7 +107,7 @@ record_version_bump() {
   git config user.name "${RELEASE_BOT_USERNAME}"
   git config user.email "${RELEASE_BOT_EMAIL}"
 
-  git add -- pyproject.toml uv.lock "$PLUGIN_MANIFEST"
+  git add -- pyproject.toml uv.lock "$MARKETPLACE_MANIFEST"
 
   git commit -m "release: $release_tag"
   git tag -a "$release_tag" -m "Release $release_tag"

@@ -112,7 +112,7 @@ jobs:
       - name: Synchronize Dependencies
         run: uv sync --locked --all-packages --group check --group test
 
-      - name: Validate Claude Code Plugin
+      - name: Validate and Load Claude Code Plugins
         background: true
         run: bash ./.github/scripts/cc-plugin-checker.sh
 
