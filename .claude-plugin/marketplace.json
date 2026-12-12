@@ -1,0 +1,9 @@
+{
+  "name": "rygentic",
+  "version": "0.1.0",
+  "description": "plugins for ai-enabled software development",
+  "owner": {
+    "name": "rhawk117"
+  },
+  "plugins": []
+}

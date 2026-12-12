@@ -1,0 +1,19 @@
+[project]
+name = "rygentic-hooks"
+version = "0.1.0"
+description = "Claude Code hooks for the rygentic repository"
+readme = "README.md"
+authors = [
+    { name = "rhawk117", email = "134738730+rhawk117@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "msgspec>=0.23.0",
+]
+
+[project.scripts]
+rygentic-hooks = "rygentic_hooks.main:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
