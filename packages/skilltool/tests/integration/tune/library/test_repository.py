@@ -46,6 +46,12 @@ class TestDiscover:
 
         assert tuple((skill.name, skill.description) for skill in skills) == SKILLS
 
+    @pytest.mark.regression
+    def test_a_skill_directory_is_read_as_that_skill(self, jira_file: Path) -> None:
+        skills = self.repository.discover([jira_file.parent])
+
+        assert [skill.name for skill in skills] == ['jira']
+
     def test_a_skill_found_twice_is_refused(
         self, library_files: LibraryFiles, jira_file: Path
     ) -> None:

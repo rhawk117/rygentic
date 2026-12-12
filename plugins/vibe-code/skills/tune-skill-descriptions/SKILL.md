@@ -14,7 +14,7 @@ The `rygentic-skilltool tune` command owns the loop and you supply the judgment.
 
 ## 1. Gather the inputs
 
-- **Skills in scope.** Directories that hold `<skill>/SKILL.md` folders, or individual `SKILL.md` paths. Tune the skills that compete with each other together; a description only means something relative to its neighbors.
+- **Skills in scope.** Directories that hold `<skill>/SKILL.md` folders, single skill folders, or individual `SKILL.md` paths. Tune the skills that compete with each other together; a description only means something relative to its neighbors.
 - **A trigger set.** A YAML or JSON list of realistic requests, each with the skills that should load (an empty list means none should). If the user has none, build one with them following `references/trigger-sets.md` and get their sign-off before starting, because the loop optimizes toward whatever the set says.
 
 Run the model-free collision check first. It flags descriptions that share their distinctive vocabulary, the most common reason one skill steals another's requests, and it costs nothing:

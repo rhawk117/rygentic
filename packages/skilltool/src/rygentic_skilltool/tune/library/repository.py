@@ -47,10 +47,14 @@ def read_skill(path: Path) -> Skill:
 
 
 def skill_paths_at(location: Path) -> list[Path]:
-    if location.is_dir():
-        return sorted(location.glob(f'*/{SKILL_FILE}'))
+    if not location.is_dir():
+        return [location]
 
-    return [location]
+    skill_file = location.joinpath(SKILL_FILE)
+    if skill_file.is_file():
+        return [skill_file]
+
+    return sorted(location.glob(f'*/{SKILL_FILE}'))
 
 
 def read_rewritten_fields(rewritten: SkillDocument) -> Fields:
