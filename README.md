@@ -27,6 +27,7 @@ A [Claude Code](https://code.claude.com/docs) plugin marketplace for AI-enabled 
 | Plugin | What it does |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | [`terraform-harness`](https://github.com/rhawk117/cc-terraform-harness#readme) | Works on Terraform and IaC repositories: an MCP server, subagents, skills, terraform-ls, and hooks that format and check `.tf` files |
+| [`cookbook`](plugins/cookbook/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run |
 
 ## Install
 
@@ -49,7 +50,13 @@ Plugins can run commands on your machine. Read the [security policy](SECURITY.md
 | :-------------------------------- | :-------------------------------------------------------------------------------------- |
 | `.claude-plugin/marketplace.json` | The marketplace manifest. Its version always matches `pyproject.toml` |
 | `plugins` | One directory per plugin. Plugins with their own repository are git submodules |
+| `packages/core` | The [validation pieces](packages/core/README.md) the other packages share |
 | `packages/hooks` | The [Claude Code hooks](packages/hooks/README.md) used while working on this repository |
+| `packages/skilltool` | The [skill checks and trigger tuning](packages/skilltool/README.md) |
+| `packages/agenttool` | The [subagent checks](packages/agenttool/README.md) |
+| `packages/hooktool` | The [hook checks and hook tests](packages/hooktool/README.md) |
+| `packages/ruletool` | The [rule checks and instruction audit](packages/ruletool/README.md) |
+| `packages/prosetool` | The [AI-prose detector](packages/prosetool/README.md) |
 | `.claude/rules` | The Python and testing conventions |
 
 ## License
