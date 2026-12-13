@@ -15,6 +15,10 @@ setup_environment() {
 main() {
   setup_environment
 
+  log::step "checking out plugin submodules"
+  git submodule update --init
+  log::step_end
+
   log::step "installing prek git hooks"
   uv run prek install --prepare-hooks
   log::step_end

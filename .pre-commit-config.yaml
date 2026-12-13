@@ -67,6 +67,24 @@ repos:
         groups: [python]
         priority: 11
 
+      - id: uv-export
+        name: cookbook requirements
+        args:
+          - --quiet
+          - --frozen
+          - --package=rygentic-agenttool
+          - --package=rygentic-hooktool
+          - --package=rygentic-prosetool
+          - --package=rygentic-ruletool
+          - --package=rygentic-skilltool
+          - --no-dev
+          - --no-emit-workspace
+          - --no-header
+          - --output-file=plugins/cookbook/requirements.txt
+        files: ^(uv\.lock|plugins/cookbook/requirements\.txt)$
+        groups: [python, format]
+        priority: 11
+
   - repo: local
     hooks:
       - id: ruff-fix
@@ -110,6 +128,15 @@ repos:
         language: system
         entry: bash scripts/check-version.sh
         files: ^(pyproject\.toml|\.claude-plugin/marketplace\.json)$
+        pass_filenames: false
+        groups: [lint]
+        priority: lint
+
+      - id: plugin-conventions
+        name: plugin conventions
+        language: system
+        entry: bash scripts/check-plugins.sh
+        files: ^(plugins/|\.claude-plugin/marketplace\.json$|scripts/check-plugins\.sh$)
         pass_filenames: false
         groups: [lint]
         priority: lint

@@ -1,0 +1,6 @@
+[submodule "plugins/terraform-harness"]
+	path = plugins/terraform-harness
+	url = https://github.com/rhawk117/cc-terraform-harness.git
+[submodule "plugins/hudmaxx"]
+	path = plugins/hudmaxx
+	url = https://github.com/rhawk117/hudmaxx.git

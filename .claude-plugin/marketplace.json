@@ -5,5 +5,24 @@
   "owner": {
     "name": "rhawk117"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "terraform-harness",
+      "source": "./plugins/terraform-harness",
+      "description": "Terraform and IaC repositories in Claude Code: an MCP server that checks modules, digests plans, traces change impact and looks up provider schemas, four subagents, skills, terraform-ls, and hooks that format and check .tf files as Claude works.",
+      "category": "development"
+    },
+    {
+      "name": "cookbook",
+      "source": "./plugins/cookbook",
+      "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run.",
+      "category": "development"
+    },
+    {
+      "name": "hudmaxx",
+      "source": "./plugins/hudmaxx",
+      "description": "A heads-up display mod for Claude Code: a status line, usage gauges, a tools box, reply cards and agent rows, with warnings about context, cache, loop and usage pace problems.",
+      "category": "development"
+    }
+  ]
 }
