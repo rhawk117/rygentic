@@ -3,13 +3,6 @@ permissions: {}
 
 on:
   workflow_dispatch:
-    inputs:
-      version-bump:
-        options: [recover, patch, minor, major]
-        type: choice
-        default: recover
-        required: true
-        description: Semantic version bump or recover an existing release
 
 concurrency:
   group: release-${{ github.repository }}
@@ -21,7 +14,6 @@ defaults:
 
 env:
   PACKAGE_NAME: rygentic
-  VERSION_BUMP: ${{ inputs.version-bump }}
   REPOSITORY_IS_FORK: ${{ github.event.repository.fork }}
 
 jobs:
@@ -80,7 +72,7 @@ jobs:
         run: uv sync --all-groups --locked
 
       - id: prepare
-        name: 🚀 Prepare Release
+        name: 🏷️ Tag Release
         run: bash ./.github/scripts/release.sh
 
       - name: Create GitHub Release

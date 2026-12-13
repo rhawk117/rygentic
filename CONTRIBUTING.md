@@ -71,7 +71,7 @@ Dependabot reads its configuration from `main`, so changes to `.github/dependabo
 
 ## Marketplace versions
 
-The marketplace has its own version, separate from the versions of its plugins. The release workflow sets it in `pyproject.toml` and `marketplace.json`, so do not edit it by hand. Choose the bump by the largest change since the last release:
+The marketplace has its own version, separate from the versions of its plugins. It is in `pyproject.toml`, `uv.lock` and `marketplace.json`, and `scripts/bump-version.sh` sets all three. Choose the bump by the largest change since the last release:
 
 | Bump | When |
 | :- | :- |
@@ -80,3 +80,23 @@ The marketplace has its own version, separate from the versions of its plugins. 
 | Major | An existing install breaks: a plugin was removed or renamed, the marketplace was renamed, or the minimum Claude Code version went up |
 
 When you remove or rename a plugin, add it to the [`renames`](https://code.claude.com/docs/en/plugins/host-marketplace#rename-or-remove-a-plugin) map in `marketplace.json` so that existing installs are migrated.
+
+### Release the marketplace
+
+`main` and `develop` only accept pull requests, so the version bump goes through one too.
+
+1. On a branch from `develop`, set the version, commit the three files and open a pull request into `develop`:
+
+   ```bash
+   bash scripts/bump-version.sh minor
+   ```
+
+2. Open a pull request from `develop` into `main` and merge it with a merge commit.
+
+3. Run the Release workflow on `main`. It tags the version and publishes the GitHub release:
+
+   ```bash
+   gh workflow run cd.yml --ref main
+   ```
+
+If the workflow fails, run it again before anything else is merged into `main`.
