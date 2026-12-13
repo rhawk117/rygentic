@@ -3,7 +3,6 @@
 set -euo pipefail
 
 readonly PACKAGE_NAME="${PACKAGE_NAME:-rygentic}"
-readonly VERSION_BUMP="${VERSION_BUMP:-recover}"
 readonly LOGGING_UTILS="./scripts/log.sh"
 readonly MARKETPLACE_MANIFEST=".claude-plugin/marketplace.json"
 readonly RELEASE_BOT_USERNAME="github-actions[bot]"
@@ -12,17 +11,12 @@ readonly RELEASE_BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.co
 release_version=""
 release_tag=""
 
+# Tags the version already on main. Version bumps reach main through a pull request.
 main() {
   setup_environment
   validate_release_context
-  validate_current_release
-
-  if [[ "$VERSION_BUMP" != recover ]]; then
-    bump_release
-    synchronize_marketplace_manifest
-    record_version_bump
-  fi
-
+  read_release_version
+  tag_release
   write_release_outputs
 }
 
@@ -46,17 +40,12 @@ validate_release_context() {
   [[ "${GITHUB_REF:-}" == refs/heads/main ]] || panic "Releases must originate from main."
 
   [[ "${REPOSITORY_IS_FORK:-true}" == false ]] || panic "Releases are disabled in forks."
-
-  case "$VERSION_BUMP" in
-    recover | major | minor | patch) ;;
-    *) panic "Invalid version bump: $VERSION_BUMP" ;;
-  esac
 }
 
-validate_current_release() {
-  log::step "Validate Current Release"
+read_release_version() {
+  log::step "Read Release Version"
 
-  release_version=$(uv version --package "$PACKAGE_NAME" --short)
+  release_version=$(uv version --package "$PACKAGE_NAME" --short --color never)
   release_tag="v${release_version}"
 
   local manifest_version
@@ -65,56 +54,27 @@ validate_current_release() {
   [[ "$manifest_version" == "$release_version" ]] ||
     panic "Marketplace manifest and package versions differ."
 
-  git show-ref --verify --quiet "refs/tags/$release_tag" ||
-    panic "Previous release tag does not exist: $release_tag"
-
   log::step_end
 }
 
-bump_release() {
-  log::step "Bump Release Version ($VERSION_BUMP)"
+# Running again on the same commit finds the tag and carries on, so a failed release can be retried.
+tag_release() {
+  log::step "Tag Release ($release_tag)"
 
-  [[ -z "$(git status --porcelain)" ]] || panic "Working tree is not clean."
-
-  uv version --package "$PACKAGE_NAME" --bump "$VERSION_BUMP" --no-sync
-
-  release_version=$(uv version --package "$PACKAGE_NAME" --short)
-  release_tag="v${release_version}"
+  local release_commit tagged_commit
+  release_commit=$(git rev-parse HEAD)
 
   if git show-ref --verify --quiet "refs/tags/$release_tag"; then
-    panic "Release tag already exists: $release_tag"
+    tagged_commit=$(git rev-parse "refs/tags/$release_tag^{commit}")
+    [[ "$tagged_commit" == "$release_commit" ]] ||
+      panic "$release_tag is already released from ${tagged_commit:0:7}. Merge a version bump into main first."
+    log::info "Tag already exists: $release_tag"
+  else
+    git config user.name "${RELEASE_BOT_USERNAME}"
+    git config user.email "${RELEASE_BOT_EMAIL}"
+    git tag -a "$release_tag" -m "Release $release_tag"
+    git push origin "refs/tags/$release_tag:refs/tags/$release_tag"
   fi
-
-  log::step_end
-}
-
-synchronize_marketplace_manifest() {
-  log::step "Synchronize Marketplace Manifest"
-
-  jq --arg version "$release_version" \
-    '.version = $version' \
-    "$MARKETPLACE_MANIFEST" >"${MARKETPLACE_MANIFEST}.tmp"
-
-  mv "${MARKETPLACE_MANIFEST}.tmp" "$MARKETPLACE_MANIFEST"
-  uv lock --check
-
-  log::step_end
-}
-
-record_version_bump() {
-  log::step "Record Version Bump ($release_tag)"
-
-  git config user.name "${RELEASE_BOT_USERNAME}"
-  git config user.email "${RELEASE_BOT_EMAIL}"
-
-  git add -- pyproject.toml uv.lock "$MARKETPLACE_MANIFEST"
-
-  git commit -m "release: $release_tag"
-  git tag -a "$release_tag" -m "Release $release_tag"
-
-  git push --atomic origin \
-    HEAD:refs/heads/main \
-    "refs/tags/$release_tag:refs/tags/$release_tag"
 
   log::step_end
 }
