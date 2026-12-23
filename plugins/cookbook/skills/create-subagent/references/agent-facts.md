@@ -90,7 +90,7 @@ There is no limit on the total number of subagents spawned over a session. At th
 
 ## Invocation
 
-Claude delegates automatically from the `description` and the current context; a description containing "use proactively" encourages it. `@agent-NAME` or the typeahead entry `@"NAME (agent)"` makes that agent run, though Claude still writes its task prompt. `claude --agent NAME` runs the whole session as the agent, with its prompt replacing the default system prompt. Under `--agent`, `omitClaudeMd` and `autoCompactWindow` are ignored, and with `-p` the session also starts without the git status snapshot. Unverified: an older note of this skill said `effort` and `isolation` are dropped there too.
+Claude delegates automatically from the `description` and the current context; a description containing "use proactively" encourages it. `@agent-NAME` or the typeahead entry `@"NAME (agent)"` makes that agent run, though Claude still writes its task prompt. `claude --agent NAME` runs the whole session as the agent, with its prompt replacing the default system prompt. Under `--agent`, `omitClaudeMd` and `autoCompactWindow` are ignored, and with `-p` the session also starts without the git status snapshot. Unverified: `effort` and `isolation` may be dropped there too.
 
 A subagent cannot ask the user questions (`AskUserQuestion` is removed from every subagent), so a body that depends on follow-up questions to the user will not work.
 

@@ -32,15 +32,17 @@ Then read one file:
 
 | Model | Read |
 | --- | --- |
-| Opus 5.5 (`opus`) | `references/opus-5-5.md` |
+| Opus 5.6 (`opus`) | The official page, with `WebFetch` |
+| Opus 5.5 | `references/opus-5-5.md` |
 | Fable 5.2 (`fable`) | `references/fable-5-2.md` |
-| Sonnet 5.5 (`sonnet`) | `references/sonnet-5-5.md` |
+| Sonnet 5.6 (`sonnet`) | The official page, with `WebFetch` |
+| Sonnet 5.5 | `references/sonnet-5-5.md` |
 | Haiku 5.5 (`haiku`) | `references/haiku-5-5.md` |
 | Any other model | The official page, with `WebFetch` |
 
-The aliases are those of the Anthropic API. Some cloud providers resolve them to older models, so ask for the version when the user runs on one. With `opusplan`, use the Opus file for a planning prompt and the Sonnet file for an implementation prompt.
+The aliases are those of the Anthropic API. Some cloud providers resolve them to older models, so ask for the version when the user runs on one. With `opusplan`, use the Opus guidance for a planning prompt and the Sonnet guidance for an implementation prompt.
 
-For any other model, fetch `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<family>-<version>.md`, for example `prompting-claude-opus-5.md`. When that page doesn't exist, fetch `claude-prompting-best-practices.md` from the same folder: its "Model-specific guidance" table lists every guide. Tell `WebFetch` to return the sections on effort, scope, verification, subagents and early stopping, with the suggested prompt text word for word. If nothing can be fetched, say that the prompt follows the general rules only, and don't present another model's guidance as that model's.
+Where the table says the official page, fetch `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-<family>-<version>.md`, for example `prompting-claude-opus-5-6.md`. When that page doesn't exist, fetch `claude-prompting-best-practices.md` from the same folder: its "Model-specific guidance" table lists every guide. Tell `WebFetch` to return the sections on effort, scope, verification, subagents and early stopping, with the suggested prompt text word for word. If nothing can be fetched, say that the prompt follows the general rules only, and don't present another model's guidance as that model's.
 
 Apply the file this way:
 
@@ -49,7 +51,7 @@ Apply the file this way:
 - Keep a block's wording, because that is the text Anthropic tested. Change only a detail that doesn't fit, such as a package manager the project doesn't use, or "stop to ask" in a run nobody watches.
 - Anthropic wrote the blocks for system prompts. In a single prompt, put a block about scope in `<constraints>` and any other block in its own section, such as `<finishing>`. For a prompt that runs repeatedly, suggest `--append-system-prompt`.
 
-On all four models, leave out any request to write out the thinking or reasoning: it can be declined as `reasoning_extraction`. Ask for a short explanation or a summary of the actions instead.
+On every model in the table, leave out any request to write out the thinking or reasoning: it can be declined as `reasoning_extraction`. Ask for a short explanation or a summary of the actions instead.
 
 ### 3. Interview, only for load-bearing gaps
 

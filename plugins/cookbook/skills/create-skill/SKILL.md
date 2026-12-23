@@ -10,7 +10,9 @@ when_to_use: >-
 
 A skill is a procedure or body of knowledge Claude loads on demand: by matching the description against what the user typed, or by `/name`. It costs only its description until it loads, which makes it the right home for anything not needed on every turn and the wrong home for anything that must be enforced. Skills fail in two silent ways: a description that never matches a real prompt, so the skill exists and is never used; and a body that restates what Claude already does, so runs with and without it look the same. This skill is built around catching both, which is why the use-case scenarios are written and accepted before the skill is, and why every evaluation has a no-plugin baseline.
 
-Ask every question in the interview with the `AskUserQuestion` tool: single select, multi select, or free text through its other option. The rule for the whole workflow: anything the user has not said is a question, not an assumption. When the user has answered everything upfront, use those answers and skip the question, but say which default you took for anything they did not cover.
+Ask every question in the interview with the `AskUserQuestion` tool: single select, multi select, or free text through its other option. The rule for the whole workflow: ask about anything the user has not said that changes what gets built; for the rest, take the default and name it. When the user answered upfront, use the answer and skip the question.
+
+One `AskUserQuestion` call holds one to four questions with two to four options each, and no option can be pre-selected. Put the recommended option first and say so in its label. When a list is longer, print it as text and split it across questions, or take the answer as free text.
 
 | phase | what happens | user involvement |
 | --------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -43,7 +45,7 @@ Whether cloud and browser sessions run bundled scripts is unverified, so for a s
 
 ## Phase B: constraints, by checkbox
 
-**B1. Invocation.** Multi-select, defaults both checked:
+**B1. Invocation.** Multi-select; recommend choosing both:
 
 - Claude may load it on its own when the description matches (`disable-model-invocation: false`)
 - a human may run it with `/NAME` (`user-invocable: true`)
@@ -78,7 +80,7 @@ When another mechanism fits better, say so with the concrete reason (for example
 
 **D1. Name.** Propose one kebab-case name (1 to 64 characters, lowercase letters, digits, single hyphens; it becomes the directory name and must equal `name`), plus two alternatives, and ask. Prefer a verb or the artifact (`review-migration`, `release-notes`) over a topic (`database`).
 
-**D2. Use-case scenarios.** Generate four to six scenarios. Each is one realistic prompt a user would actually type, the state it starts from (files, branch, failing test), and what a good outcome looks like in one line. Present them as a multi-select: accept the ones that ring true, reject the rest, and give the user a free-text way to add or rewrite. Regenerate the rejected slots from the feedback and repeat until every slot is accepted or the user says enough. The accepted scenarios are the eval cases; nothing else is. Each case must grade an output; do not write a case whose only job is to test triggering.
+**D2. Use-case scenarios.** Generate four to six scenarios. Each is one realistic prompt a user would actually type, the state it starts from (files, branch, failing test), and what a good outcome looks like in one line. Print them all as text, then ask which to keep, in two multi-select questions when there are more than four: accept the ones that ring true, reject the rest, and give the user a free-text way to add or rewrite. Regenerate the rejected slots from the feedback and repeat until every slot is accepted or the user says enough. The accepted scenarios are the eval cases; nothing else is. Each case must grade an output; do not write a case whose only job is to test triggering.
 
 ## Phase E: resources
 
