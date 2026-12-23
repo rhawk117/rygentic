@@ -1,4 +1,9 @@
 wrap = 'keep'
 number = true
 end_of_line = 'lf'
-exclude = ['skills/**', 'agents/**']
+exclude = [
+  'skills/**',
+  'agents/**',
+  'plugins/cookbook/skills/create-rules/assets/instructions.template.md',
+  'plugins/cookbook/skills/create-subagent/assets/agent.template.md',
+]

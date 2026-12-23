@@ -9,7 +9,9 @@ when_to_use: >-
 
 # Create a Claude Code rule file
 
-The file you produce is loaded into context every time its paths match, for as long as it exists. That makes it cheap to write and expensive to get wrong: a rule a linter already enforces wastes attention on every turn, a rule the user never saw applied steers Claude in ways they did not intend, and a file that quotes today's line numbers is wrong by next week. Claude treats these files as context, not enforced configuration, so the work is mostly deciding which conventions belong in a file at all. The skill walks five phases and writes the file in the last one. Ask every question with the `AskUserQuestion` tool: single select, multi select, or free text through its other option. Anything the user has not said is a question, not an assumption; when they answered upfront, use the answer and say which default you took for anything they did not cover.
+The file you produce is loaded into context every time its paths match, for as long as it exists. That makes it cheap to write and expensive to get wrong: a rule a linter already enforces wastes attention on every turn, a rule the user never saw applied steers Claude in ways they did not intend, and a file that quotes today's line numbers is wrong by next week. Claude treats these files as context, not enforced configuration, so the work is mostly deciding which conventions belong in a file at all. The skill walks five phases and writes the file in the last one. Ask every question with the `AskUserQuestion` tool: single select, multi select, or free text through its other option. Ask about anything the user has not said that changes what gets built; for the rest, take the default and name it. When they answered upfront, use the answer and skip the question.
+
+One `AskUserQuestion` call holds one to four questions with two to four options each, and no option can be pre-selected. Put the recommended option first and say so in its label. When a list is longer, print it as text and split it across questions, or take the answer as free text.
 
 | phase | what happens | how the user is involved |
 | ------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -63,11 +65,11 @@ Show one table: candidate, gate, destination, one-line reason. Then one question
 
 The user is here to see how the file will change Claude's output. Most of that can be settled with questions; only code needs a file.
 
-**D1. Quick checks, no file.** For each surviving convention, one question at a time, defaults pre-selected:
+**D1. Quick checks, no file.** For each surviving convention, one question at a time, the recommended answer first:
 
 - Strength: `must` (Claude stops and asks if it cannot comply), `prefer` (Claude follows unless the surrounding code clearly does otherwise), `avoid` (Claude flags but does not rewrite). This word ends up in the convention's sentence.
 - Exceptions: multi-select of plausible carve-outs you infer from the repo (tests, generated code, migrations, scripts, a legacy directory). Chosen carve-outs go into `<scope>`.
-- Boundary situations: multi-select of four to six one-line scenarios ("Claude adds a new endpoint", "Claude edits a helper that already violates the rule", "Claude reviews a PR touching only tests") asking which the convention should govern. The answers decide what `<anti_patterns>` says about existing violations and what `<scope>` says it does not cover.
+- Boundary situations: multi-select of three or four one-line scenarios ("Claude adds a new endpoint", "Claude edits a helper that already violates the rule", "Claude reviews a PR touching only tests") asking which the convention should govern. The answers decide what `<anti_patterns>` says about existing violations and what `<scope>` says it does not cover.
 - Negative-test file: single select among the matching files from B1 that appear to violate the convention, so the user picks what gets inspected.
 
 **D2. Code preview, one Markdown file.** Only now write the preview, to a scratch path outside the target tree, never into `.claude/rules/`. It contains, per convention, one before/after pair in the repo's language and idioms, and the negative test: the chosen file with the lines the convention objects to, quoted with `path:line`. Nothing else.

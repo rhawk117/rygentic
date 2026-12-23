@@ -8,7 +8,9 @@ description: >-
 
 # Create a Claude Code subagent
 
-You are producing one file: `NAME.md`, YAML frontmatter on top and an XML-sectioned Markdown body underneath, plus a dispatch snippet for whoever will call it. The file is only useful if three things line up: it lands in a directory Claude Code scans for the scope the user wants, its frontmatter keys and `tools` entries name things Claude Code honours, and its body gives the model enough structure to do the job without guessing. Each has a failure mode that shows no error: a file with a malformed `name` is skipped without a message in the session, a misspelled key is ignored, and an agent missing a tool works around the gap and reports success. This skill walks the stages in order, asks with the `AskUserQuestion` tool (single select, multi select, or free text through its other option), and never writes a file the user has not previewed. Anything the user has not said is a question, not an assumption; when they answered upfront, use the answer and say which default you took for anything they did not cover.
+You are producing one file: `NAME.md`, YAML frontmatter on top and an XML-sectioned Markdown body underneath, plus a dispatch snippet for whoever will call it. The file is only useful if three things line up: it lands in a directory Claude Code scans for the scope the user wants, its frontmatter keys and `tools` entries name things Claude Code honours, and its body gives the model enough structure to do the job without guessing. Each has a failure mode that shows no error: a file with a malformed `name` is skipped without a message in the session, a misspelled key is ignored, and an agent missing a tool works around the gap and reports success. This skill walks the stages in order, asks with the `AskUserQuestion` tool (single select, multi select, or free text through its other option), and never writes a file the user has not previewed. Ask about anything the user has not said that changes what gets built; for the rest, take the default and name it. When they answered upfront, use the answer and skip the question.
+
+One `AskUserQuestion` call holds one to four questions with two to four options each, and no option can be pre-selected. Put the recommended option first and say so in its label. When a list is longer, print it as text and split it across questions, or take the answer as free text.
 
 Read `references/agent-facts.md` once at the start: scopes and precedence, the frontmatter table, files Claude Code skips, what a subagent receives and the runtime caps are there, and a claim outside it is unverified. Read `references/failure-modes.md` when diagnosing an existing agent that never loads, is never chosen, or misbehaves.
 
@@ -51,7 +53,7 @@ From the description, recommend and explain, and let the user accept or change e
 
 ## Stage 4: tools
 
-Offer these groupings as a multi-select, pre-ticked from Stage 3, and write the list into `tools` as a comma-separated string or a YAML list of Claude Code tool names:
+Print these groupings, then offer them as two multi-select questions of three options each, with the ones Stage 3 recommends marked in their labels, and write the list into `tools` as a comma-separated string or a YAML list of Claude Code tool names:
 
 | intent | grant |
 | -------------------- | -------------------------------------------- |
@@ -68,7 +70,7 @@ MCP tools are `mcp__SERVER` (every tool of that server) or `mcp__SERVER__TOOL`, 
 
 ## Stage 5: command plan
 
-A body that says "run the tests" leaves the model to pick the command every run; one that says `uv run pytest -q -x` behaves the same every time and can be reviewed once. Before the frontmatter, draft the plan as an ordered list where each line is one tool call: the tool, the exact command or arguments, and the reason. Derive the commands from Stage 2 evidence (the project's instructions, lockfiles, CI workflows), not defaults; if the repository says `uv run pytest`, do not write `python -m pytest`. Show it with a lead-in such as "Given what NAME does, I think it should generally run these, in this order" and ask for edits (add, remove, reorder, change flags) until the user accepts.
+A body that says "run the tests" leaves the model to pick the command every run; one that says `uv run pytest -q -x` behaves the same every time and can be reviewed once. Before the frontmatter, draft the plan as an ordered list. For a step that runs a command, give the exact command and the reason; for a step that needs judgment, such as reading code to find a cause, give the goal and what a good result looks like. Derive the commands from Stage 2 evidence (the project's instructions, lockfiles, CI workflows), not defaults; if the repository says `uv run pytest`, do not write `python -m pytest`. Show it with a lead-in such as "Given what NAME does, I think it should generally run these, in this order" and ask for edits (add, remove, reorder, change flags) until the user accepts.
 
 For an agent holding `Bash`, the accepted commands become a prose allow-list in `<constraints>` ("run only `uv run pytest` and `git diff`; anything else needs the caller's approval"). Prose is guidance, not enforcement. Enforcement is `permissions.allow` or `permissions.deny` rules such as `Bash(git push *)` in settings, which apply to the whole session and its subagents, or `claude --allowedTools` for one run; tell the user which they want and offer to write the settings rule, which is outside this skill's file. The steps themselves become the numbered `<workflow>`.
 
@@ -103,12 +105,12 @@ Build the body from `assets/agent.template.md`: the frontmatter, then XML sectio
 
 - `<role>`: one paragraph, who the agent is and the single job it does.
 - `<context>`: what it can assume about the repository or plugin, from Stage 2, and what the dispatch supplies (Stage 3). Name instruction files by path rather than copying them.
-- `<workflow>`: the accepted Stage 5 plan as numbered steps, each naming its tool and exact command.
-- `<constraints>`: the never-do list with reasons, tool restrictions in prose, and what to do when blocked: stop and ask, not guess.
+- `<workflow>`: the accepted Stage 5 plan as numbered steps: the exact command where the command matters (tests, builds, linters, git), the goal and its quality bar where the step needs judgment.
+- `<constraints>`: the never-do list with reasons, tool restrictions in prose, and what to do when blocked: finish what does not depend on the missing answer, then report what is missing instead of guessing, because only the final message reaches the caller.
 - `<output_format>`: the exact shape of what it returns. Only the final message goes back to the caller, so anything not in this section is lost.
 - `<verification>`: how the agent checks its own work before returning and how the caller can check it. An agent that cannot say how to verify its output is not ready to write.
 
-Optional, when the purpose warrants: `<examples>` (input and output pairs), `<escalation>` (when to stop and hand back to a human), `<tools_guidance>` (per-tool advice, such as which MCP tool to prefer). Write the body to the agent in the second person, give the reason behind each rule, and state goals more than step-by-step scaffolding when the agent runs on a stronger model. Do not write a line into the body that demands a particular model: a bug report quoted by the previous version of this skill says a subagent acted on such a line by spawning a nested one (unverified: the report is not in the docs snapshot), and the validator warns on it.
+Optional, when the purpose warrants: `<examples>` (input and output pairs), `<escalation>` (when to stop and hand back to a human), `<tools_guidance>` (per-tool advice, such as which MCP tool to prefer). Write the body to the agent in the second person, give the reason behind each rule, and state goals more than step-by-step scaffolding when the agent runs on a stronger model. Do not write a line into the body that demands a particular model: a subagent may act on it by spawning a nested one (unverified: the docs snapshot does not cover it), and the validator warns on it.
 
 ## Stage 9: preview and confirm
 

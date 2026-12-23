@@ -34,7 +34,7 @@ Add voice only when the content and the author call for it: blog posts, essays, 
 
 ## Invocation modes
 
-- **Pasted text (default).** Deliver the draft, the audit bullets, and the final rewrite.
+- **Pasted text (default).** Deliver the final rewrite, then a short list of what changed. Leave out the draft and the audit notes.
 - **File mode.** Used when `$ARGUMENTS` names a file or the user points at one. Run the loop internally, rewrite the file in place so it contains only the final text, and report a short summary of what changed instead of pasting the rewrite back. Humanize prose only.
 - **Embedded mode.** Another task or agent is using this skill as one step (a PR description, a commit message, a doc). Run the loop internally and output only the final text: no draft, no audit, no summary.
 
@@ -47,7 +47,7 @@ Add voice only when the content and the author call for it: blog posts, essays, 
    For pasted text, run `rygentic-prosetool scan` and feed the text on stdin with a quoted heredoc. Read [reference.md](reference.md) once per session before acting on the report: it explains clusters, exit codes, and which hits are false positives.
 2. **Read the patterns that fired.** Each hit names a pattern ID, and the index below names its reference file. Open only the files that hold patterns you need, then read the input yourself for the judgment patterns marked "no" in the index below.
 3. **Draft.** Write a rewrite that reads naturally aloud, varies sentence length, prefers specific details and plain constructions (is, are, has), and keeps the register.
-4. **Audit.** Answer two questions briefly: "What makes the below so obviously AI generated?" and "Does the rewrite state any fact, name, number, date, or citation that isn't in the source?" A fabrication is a defect even when it sounds more human than the vague original.
+4. **Audit.** Check the draft for patterns from the index that remain, and for any fact, name, number, date, or citation that isn't in the source. Fix both. A fabrication is a defect even when it sounds more human than the vague original.
 5. **Finalize and re-scan.** Revise into the final rewrite and run the detector on it. The rewrite isn't done while any P14 hit remains (unless a voice sample allows dashes) or any cluster remains. Every other remaining hit must be one you can defend from reference.md.
 
 ## Pattern index

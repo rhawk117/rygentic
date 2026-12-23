@@ -98,7 +98,7 @@ Not a snippet but a structural rule for the generated prompt itself: when the pr
 
 ## Self-check
 
-Include when: correctness is checkable by inspection at the end (math, parsing, tricky logic) and no test suite covers it. Skip when the verification gate already catches errors, and skip for Opus 5.5 and Fable 5.2, which check their own work, because redundant checking burns tokens without catching more.
+Include when: correctness is checkable by inspection at the end (math, parsing, tricky logic) and no test suite covers it. Skip when the verification gate already catches errors, and skip for Opus 5.5, Opus 5.6 and Fable 5.2, which check their own work, because redundant checking burns tokens without catching more.
 
 ```text
 Before finishing, re-verify your result against the requirements above and

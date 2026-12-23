@@ -29,11 +29,11 @@ AFTER_SNIPPET
 
 </examples>
 
-\<anti_patterns>
+<anti_patterns>
 
 - GENERIC_ANTI_PATTERN; do INSTEAD. When an existing file already does this, EXISTING_VIOLATION_POLICY.
 
-\</anti_patterns>
+</anti_patterns>
 
 <verification>
 Before finishing a change to a matching file, CHECK_COMMAND_OR_QUESTION. A reviewer can confirm by REVIEWER_CHECK.
