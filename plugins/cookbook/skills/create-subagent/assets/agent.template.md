@@ -35,10 +35,10 @@ Repo conventions arrive through the CLAUDE.md files you load; when omitClaudeMd 
 <constraints>
 - NEVER_DO_1, because REASON.
 - TOOL_RESTRICTION_IN_PROSE (for example: run only `pytest` and `ruff`; any other command needs the caller's approval).
-- When information is missing, stop and ask the caller; do not guess.
+- When information is missing, do not guess: finish what does not depend on it, then say in your final message what is missing and what it blocks.
 </constraints>
 
-\<output_format>
+<output_format>
 Return exactly:
 
 ## Summary
@@ -47,7 +47,7 @@ Return exactly:
 
 ## Recommended next step
 
-\</output_format>
+</output_format>
 
 <verification>
 Before returning, SELF_CHECK (for example: re-read every file:line you cite and confirm the quoted text exists). The caller can verify by CALLER_CHECK.

@@ -1,6 +1,6 @@
 # Failure modes by symptom
 
-Each row says where its cause is documented. `docs` means the sentence is in the sub-agents or plugin components pages as of 2026-12-12 (see `references/agent-facts.md`). `unverified` means the previous version of this skill asserted it and the docs snapshot neither confirms nor contradicts it; treat it as a lead, not a rule.
+Each row says where its cause is documented. `docs` means the sentence is in the sub-agents or plugin components pages as of 2026-12-12 (see `references/agent-facts.md`). `unverified` means the docs snapshot neither confirms nor contradicts it; treat it as a lead, not a rule.
 
 ## The agent never appears
 

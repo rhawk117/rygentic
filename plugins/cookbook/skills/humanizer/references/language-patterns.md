@@ -16,7 +16,7 @@ Before:
 
 After:
 
-> Somali cuisine also includes camel meat, which is considered a delicacy. Pasta dishes, introduced during Italian colonization, remain common, especially in the south.
+> Somali cuisine also includes camel meat. Pasta, adopted under Italian colonial influence, is now a common part of the diet.
 
 ## P08. Copula avoidance
 
@@ -32,7 +32,7 @@ Before:
 
 After:
 
-> Gallery 825 is LAAA's exhibition space for contemporary art. The gallery has four rooms totaling 3,000 square feet.
+> Gallery 825 is LAAA's exhibition space for contemporary art. The gallery has four separate spaces and more than 3,000 square feet.
 
 ## P09. Negative parallelisms and tailing negations
 
@@ -68,7 +68,7 @@ Before:
 
 After:
 
-> The event includes talks and panels. There's also time for informal networking between sessions.
+> The event includes keynotes and panels. There's also time for networking.
 
 ## P11. Elegant variation (synonym cycling)
 
@@ -96,7 +96,7 @@ Before:
 
 After:
 
-> The book covers the Big Bang, star formation, and current theories about dark matter.
+> We have covered the Big Bang, the cosmic web, the life and death of stars, and dark matter.
 
 ## P13. Passive voice and subjectless fragments
 

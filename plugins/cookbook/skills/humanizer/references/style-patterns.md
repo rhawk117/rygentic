@@ -84,7 +84,7 @@ Before:
 
 After:
 
-> The product launches in Q3. User research showed a preference for simplicity. Next step: schedule a follow-up meeting.
+> The product launches in Q3. Users prefer simplicity. Next step: schedule a follow-up meeting.
 
 ## P19. Curly quotation marks
 
