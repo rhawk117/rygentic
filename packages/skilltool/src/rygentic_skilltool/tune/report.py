@@ -61,7 +61,7 @@ class MarkdownReport:
     def changes(self) -> list[str]:
         final = self.state.accepted.descriptions
         changed = self.state.setup.changed(final)
-        lines = [line for skill in changed for line in change_lines(skill, final[skill.name])]
+        lines = [*change_lines(skill, final[skill.name]) for skill in changed]
         return lines or ['No descriptions changed.']
 
     def competitors(self) -> list[str]:

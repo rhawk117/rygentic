@@ -48,7 +48,7 @@ class StratifiedSplitter:
     def assign(self, entries: Sequence[TriggerEntry]) -> tuple[TriggerExample, ...]:
         stratum = attrgetter('stratum')
         strata = groupby(sorted(entries, key=stratum), key=stratum)
-        held_out = {request for _, group in strata for request in self.hold_out(group)}
+        held_out = {*self.hold_out(group) for _, group in strata}
         return tuple(
             TriggerExample(
                 request_id=f'r{index:03d}',

@@ -113,7 +113,7 @@ def check_events(events: Sequence[Event], hooks_file: HooksFile) -> list[Finding
     if not events:
         return [error('hooks: must not be an empty object')]
 
-    return [finding for event in events for finding in check_event(event, hooks_file)]
+    return [*check_event(event, hooks_file) for event in events]
 
 
 def check_hooks(

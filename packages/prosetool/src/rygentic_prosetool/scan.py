@@ -73,7 +73,7 @@ def match_rule(rule: Rule, line: ProseLine) -> Iterator[Hit]:
 
 
 def find_hits(prose: Sequence[ProseLine], rules: Sequence[Rule]) -> list[Hit]:
-    hits = (hit for line in prose for rule in rules for hit in match_rule(rule, line))
+    hits = (*match_rule(rule, line) for line in prose for rule in rules)
     return sorted(hits, key=attrgetter('line', 'column', 'rule_id'))
 
 

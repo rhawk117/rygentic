@@ -49,9 +49,7 @@ class TestJudging:
             record.packet_id, dict.fromkeys(answered, frozenset({'alpha'}))
         )
 
-        pending = {
-            request_id for left in updated.pending_judge_records for request_id in left.request_ids
-        }
+        pending = {*left.request_ids for left in updated.pending_judge_records}
         assert updated.judging is not None
         assert updated.judging.judged_ids == answered
         assert pending == updated.setup.requests_by_id.keys() - answered

@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cookbook",
   "displayName": "cookbook",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run. Needs uv on PATH.",
   "author": {
     "name": "rhawk117"

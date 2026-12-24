@@ -124,7 +124,7 @@ class MemorySkillRepository:
     written: dict[str, str] = field(default_factory=dict)
 
     def discover(self, locations: Sequence[Path]) -> tuple[Skill, ...]:
-        return tuple(skill for location in locations for skill in self.libraries[location])
+        return tuple(*self.libraries[location] for location in locations)
 
     def plan_write(self, skill: Skill, description: str) -> MemoryWrite:
         return MemoryWrite(skill=skill.name, description=description, written=self.written)

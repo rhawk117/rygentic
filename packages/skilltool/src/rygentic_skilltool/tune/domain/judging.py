@@ -21,7 +21,7 @@ class Judging(msgspec.Struct, frozen=True, kw_only=True):
 
     @property
     def assigned_ids(self) -> frozenset[str]:
-        pending = (request_id for record in self.pending for request_id in record.request_ids)
+        pending = (*record.request_ids for record in self.pending)
         return self.judged_ids | frozenset(pending)
 
     def record(self, packet_id: str) -> JudgeRecord | None:

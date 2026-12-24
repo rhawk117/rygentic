@@ -92,11 +92,7 @@ class TestFinishedRun:
     ) -> None:
         examples = finished_run.state.setup.examples
         hidden = {example.request for example in examples if example.split is Split.VALIDATION}
-        shown = {
-            request
-            for packet in scripted_agent.proposals
-            for request in (*packet.missed, *packet.false_triggers)
-        }
+        shown = {*(*packet.missed, *packet.false_triggers) for packet in scripted_agent.proposals}
 
         assert shown
         assert not shown & hidden
@@ -116,7 +112,7 @@ class TestJudgeWork:
     ) -> None:
         published = [started_run.packets.packets[entry.packet_id] for entry in judge_work.packets]
 
-        requests = [request for packet in published for request in packet.requests.values()]
+        requests = [*packet.requests.values() for packet in published]
 
         assert sorted(requests) == sorted(trigger.request for trigger in TRIGGERS)
 
