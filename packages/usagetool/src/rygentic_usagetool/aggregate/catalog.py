@@ -43,6 +43,11 @@ HOOK_DIMENSIONS: frozenset[Dimension] = frozenset({*SHARED_DIMENSIONS, 'agent_ty
 EVENT_DIMENSIONS: frozenset[Dimension] = frozenset({*SHARED_DIMENSIONS, 'agent_type'})
 
 
+def sum_known(column: str) -> pl.Expr:
+    values = pl.col(column)
+    return pl.when((pl.len() == 0) | (values.count() > 0)).then(values.sum())
+
+
 def create_session_metrics() -> tuple[Metric, ...]:
     sessions = Metric(
         name='sessions',
@@ -60,12 +65,10 @@ def create_session_metrics() -> tuple[Metric, ...]:
             name='cost_usd',
             unit='usd',
             better='lower',
-            numerator=pl.col('cost_usd').sum(),
+            numerator=sum_known('cost_usd'),
         ),
-        replace(sessions, name='lines_added', unit='lines', numerator=pl.col('lines_added').sum()),
-        replace(
-            sessions, name='lines_removed', unit='lines', numerator=pl.col('lines_removed').sum()
-        ),
+        replace(sessions, name='lines_added', unit='lines', numerator=sum_known('lines_added')),
+        replace(sessions, name='lines_removed', unit='lines', numerator=sum_known('lines_removed')),
     )
 
 
@@ -94,7 +97,7 @@ def create_turn_metrics() -> tuple[Metric, ...]:
             name='turn_active_ms',
             unit='ms',
             better='lower',
-            numerator=pl.col('active_ms').sum(),
+            numerator=sum_known('active_ms'),
         ),
     )
 
@@ -152,7 +155,7 @@ def create_call_metrics() -> tuple[Metric, ...]:
             name='call_duration_ms',
             unit='ms',
             better='lower',
-            numerator=pl.col('duration_ms').sum(),
+            numerator=sum_known('duration_ms'),
             denominator=pl.col('duration_ms').count(),
         ),
         replace(calls, name='result_bytes', unit='bytes', numerator=pl.col('result_bytes').sum()),
@@ -207,7 +210,7 @@ def create_hook_metrics() -> tuple[Metric, ...]:
             name='hook_duration_ms',
             unit='ms',
             better='lower',
-            numerator=pl.col('duration_ms').sum(),
+            numerator=sum_known('duration_ms'),
         ),
     )
 

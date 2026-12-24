@@ -75,10 +75,15 @@ def select_totals(metric: Metric) -> list[pl.Expr]:
     return totals
 
 
+def select_row_count(table: FactTable) -> str:
+    return f'{table}.rows'
+
+
 def total_metrics(
     facts: pl.DataFrame, metrics: Sequence[Metric], keys: Sequence[str]
 ) -> pl.DataFrame:
     totals = list(chain.from_iterable(map(select_totals, metrics)))
+    totals.append(pl.len().alias(select_row_count(metrics[0].table)))
     if not keys:
         return facts.select(totals)
 
@@ -88,14 +93,16 @@ def total_metrics(
 def select_value(metric: Metric) -> pl.Expr:
     numerator = pl.col(f'{metric.name}.numerator')
     if metric.denominator is None:
-        return numerator.fill_null(0).alias(metric.name)
+        return numerator.alias(metric.name)
 
     denominator = pl.col(f'{metric.name}.denominator')
     return pl.when(denominator != 0).then(numerator / denominator).alias(metric.name)
 
 
 def fill_totals(metric: Metric) -> tuple[pl.Expr, pl.Expr]:
-    numerator = pl.col(f'{metric.name}.numerator').fill_null(0)
+    total = f'{metric.name}.numerator'
+    has_no_rows = pl.col(select_row_count(metric.table)).is_null()
+    numerator = pl.when(has_no_rows).then(0).otherwise(pl.col(total)).alias(total)
     name = f'{metric.name}.denominator'
     if metric.denominator is None:
         return numerator, pl.lit(None, dtype=pl.Int64).alias(name)
@@ -168,7 +175,10 @@ class Aggregator:
             )
             for table in dict.fromkeys(map(attrgetter('table'), metrics))
         ]
-        rows = join_totals(totals, keys).select(*keys, *map(select_value, metrics))
+        filled_totals = join_totals(totals, keys).with_columns(
+            *chain.from_iterable(map(fill_totals, metrics))
+        )
+        rows = filled_totals.select(*keys, *map(select_value, metrics))
         return order_rows(rows, request).head(request.limit)
 
     def per_session(self, tables: UsageTables, metrics: Sequence[str]) -> pl.DataFrame:
