@@ -47,14 +47,14 @@ class SessionEvents:
 
     def listed(self) -> frozenset[str]:
         inits = [event for event in self.of_type('system') if event.subtype == 'init']
-        return frozenset(name for event in inits for name in event.skills)
+        return frozenset(*event.skills for event in inits)
 
     def invoked(self) -> tuple[str, ...]:
         messages = [
             msgspec.json.decode(event.message, type=AssistantMessage)
             for event in self.of_type('assistant')
         ]
-        blocks = [block for message in messages for block in message.content]
+        blocks = [*message.content for message in messages]
         skills = (block.invoked_skill for block in blocks)
         return tuple(skill for skill in skills if skill is not None)
 

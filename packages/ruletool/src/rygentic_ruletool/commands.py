@@ -52,6 +52,6 @@ def find_conflict(verb: str, commands: Sequence[WrittenCommand]) -> Finding | No
 
 
 def check_commands(always_on: Iterable[InstructionFile]) -> list[Finding]:
-    commands = [command for entry in always_on for command in list_commands(entry)]
+    commands = [*list_commands(entry) for entry in always_on]
     conflicts = (find_conflict(verb, commands) for verb in COMMAND_VERBS)
     return [conflict for conflict in conflicts if conflict is not None]

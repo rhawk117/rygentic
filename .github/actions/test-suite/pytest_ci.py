@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from io import StringIO
-from itertools import chain, groupby
+from itertools import groupby
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from xml.etree import ElementTree as ET
@@ -152,7 +152,7 @@ def read_junit_report(path: Path) -> JunitReport:
         expected_failures=len(xfails),
         seconds=sum_suite_attribute(suites, 'time'),
     )
-    problems = chain.from_iterable(map(read_case_problems, root.iter('testcase')))
+    problems = (*read_case_problems(case) for case in root.iter('testcase'))
     return JunitReport(totals=totals, problems=tuple(problems))
 
 
