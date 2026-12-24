@@ -26,6 +26,7 @@ IGNORED_TYPES = frozenset({
     'data-flow-records',
     'declined-call',
     'file-history-snapshot',
+    'fork-context-ref',
     'frame-link',
     'last-prompt',
     'mode',

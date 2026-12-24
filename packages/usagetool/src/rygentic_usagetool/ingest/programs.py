@@ -1,4 +1,4 @@
-"""The only parts of a tool's input that are kept: a program, a repository file and a skill."""
+"""What is kept of the strings a transcript gives: bounded names, paths, programs and skills."""
 
 import re
 from os.path import normpath
@@ -27,6 +27,37 @@ COMMAND_PATTERN = re.compile(
 PROGRAM_NAME = re.compile(r'(?=.*[A-Za-z])\w[\w.+-]*', re.ASCII)
 SKILL_NAME = re.compile(r'[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)?')
 WORKTREE_FOLDER = PurePosixPath('.claude', 'worktrees')
+CONTROL_CHARACTER = re.compile(r'[\x00-\x1f\x7f-\x9f\N{LINE SEPARATOR}\N{PARAGRAPH SEPARATOR}]')
+PATH_SEPARATOR = re.compile(r'[/\\]')
+KEPT_LIMIT = 256
+NAME_LIMIT = 64
+PART_LIMIT = 255
+PATH_LIMIT = 1024
+
+
+def keep_name(value: object) -> str | None:
+    if not isinstance(value, str) or len(value) > KEPT_LIMIT:
+        return None
+
+    return None if CONTROL_CHARACTER.search(value) else value
+
+
+def keep_title(value: str | None) -> str | None:
+    if value is None:
+        return None
+
+    return CONTROL_CHARACTER.sub(' ', value[:KEPT_LIMIT])
+
+
+def keep_path(value: object) -> str | None:
+    if not isinstance(value, str) or len(value) > PATH_LIMIT:
+        return None
+
+    if CONTROL_CHARACTER.search(value):
+        return None
+
+    has_long_part = any(len(part) > PART_LIMIT for part in PATH_SEPARATOR.split(value))
+    return None if has_long_part else value
 
 
 def find_program(command: object) -> str | None:
@@ -38,14 +69,18 @@ def find_program(command: object) -> str | None:
         return None
 
     name = PurePosixPath(matched['word']).name
+    if len(name) > NAME_LIMIT:
+        return None
+
     return name if PROGRAM_NAME.fullmatch(name) else None
 
 
 def find_file_path(file_path: object, repository: PurePath) -> str | None:
-    if not isinstance(file_path, str):
+    kept_path = keep_path(file_path)
+    if kept_path is None:
         return None
 
-    path = PurePath(normpath(file_path))
+    path = PurePath(normpath(kept_path))
     if path == repository or not path.is_relative_to(repository):
         return None
 
@@ -58,7 +93,7 @@ def find_file_path(file_path: object, repository: PurePath) -> str | None:
 
 
 def find_skill(skill: object) -> str | None:
-    if not isinstance(skill, str):
+    if not isinstance(skill, str) or len(skill) > NAME_LIMIT:
         return None
 
     return skill if SKILL_NAME.fullmatch(skill) else None

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from rygentic_usagetool.ingest.programs import find_file_path, find_program
+from rygentic_usagetool.ingest.programs import find_file_path, find_program, find_skill
 
 if TYPE_CHECKING:
     from _pytest.mark import ParameterSet
@@ -140,3 +140,31 @@ class TestFindFilePath:
     )
     def test_path_that_names_no_repository_file_is_left_out(self, file_path: object) -> None:
         assert find_file_path(file_path, REPOSITORY) is None
+
+    @pytest.mark.parametrize(
+        'file_path',
+        [
+            pytest.param('/work/app/a\nsecret', id='line-break'),
+            pytest.param('/work/app/a\tsecret', id='tab'),
+            pytest.param('/work/app/a\x00secret', id='null'),
+            pytest.param(f'/work/app/{"a" * 256}', id='long-part'),
+            pytest.param(f'/work/app{"/abcdefg" * 127}', id='long-path'),
+        ],
+    )
+    def test_path_that_could_hold_contents_is_left_out(self, file_path: str) -> None:
+        assert find_file_path(file_path, REPOSITORY) is None
+
+    def test_longest_part_is_kept(self) -> None:
+        assert find_file_path(f'{REPOSITORY}/{"a" * 255}', REPOSITORY) == 'a' * 255
+
+
+class TestNameBound:
+    @pytest.mark.parametrize(
+        ('length', 'is_kept'),
+        [pytest.param(64, True, id='at-limit'), pytest.param(65, False, id='over-limit')],
+    )
+    def test_program_and_skill_are_bounded(self, length: int, is_kept: bool) -> None:
+        name = 'a' * length
+        kept = name if is_kept else None
+
+        assert (find_program(name), find_skill(name)) == (kept, kept)

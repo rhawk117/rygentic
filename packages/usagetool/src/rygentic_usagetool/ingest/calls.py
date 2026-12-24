@@ -6,7 +6,12 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from rygentic_usagetool.ingest.programs import find_file_path, find_program, find_skill
+from rygentic_usagetool.ingest.programs import (
+    find_file_path,
+    find_program,
+    find_skill,
+    keep_name,
+)
 from rygentic_usagetool.ingest.records import CallRecord
 from rygentic_usagetool.ingest.rows import (
     AssistantRow,
@@ -69,6 +74,13 @@ def find_status(denial: str | None, *, is_error: bool) -> CallStatus:
     return 'error' if is_error else 'ok'
 
 
+def keep_denial(denial: str | None) -> str | None:
+    if denial is None:
+        return None
+
+    return keep_name(denial) or 'unknown'
+
+
 def measure_duration(started_at: datetime, ended_at: datetime) -> int | None:
     duration_ms = (ended_at - started_at) // timedelta(milliseconds=1)
     return duration_ms if duration_ms >= 0 else None
@@ -76,14 +88,15 @@ def measure_duration(started_at: datetime, ended_at: datetime) -> int | None:
 
 def finish_call(call: CallRecord, row: UserRow, block: Block) -> CallRecord:
     text = join_text(block.content)
-    status = find_status(row.tool_denial_kind, is_error=bool(block.is_error))
+    denial = keep_denial(row.tool_denial_kind)
+    status = find_status(denial, is_error=bool(block.is_error))
     error_kind = classify_error(call.tool, text) if status == 'error' else None
     return replace(
         call,
         duration_ms=measure_duration(call.at, row.timestamp),
         result_bytes=len(text.encode()),
         status=status,
-        denial=row.tool_denial_kind,
+        denial=denial,
         error_kind=error_kind,
     )
 
@@ -96,27 +109,29 @@ class CallPairing:
     calls: dict[str, CallRecord] = field(default_factory=dict)
 
     def start_call(self, row: AssistantRow, block: Block) -> None:
-        if block.type != 'tool_use' or block.id is None or block.name is None:
+        call_id = keep_name(block.id)
+        if block.type != 'tool_use' or call_id is None or block.name is None:
             return
 
+        tool = keep_name(block.name) or 'unknown'
         tool_input = block.input or ToolInput()
         command = tool_input.command if block.name in SHELL_TOOLS else None
         invoked_skill = find_skill(tool_input.skill) if block.name == 'Skill' else None
         call = CallRecord(
-            call_id=block.id,
+            call_id=call_id,
             session_id=self.session_id,
             turn_id=self.turn_id,
-            agent_id=row.agent_id,
-            entry_uuid=row.uuid,
+            agent_id=keep_name(row.agent_id),
+            entry_uuid=keep_name(row.uuid) or 'unknown',
             at=row.timestamp,
             duration_ms=None,
             result_bytes=0,
-            tool=block.name,
+            tool=tool,
             program=find_program(command),
             file_path=find_file_path(tool_input.file_path, self.repository),
-            skill=invoked_skill or row.attribution_skill,
-            plugin=row.attribution_plugin,
-            mcp_server=find_mcp_server(block.name),
+            skill=invoked_skill or keep_name(row.attribution_skill),
+            plugin=keep_name(row.attribution_plugin),
+            mcp_server=find_mcp_server(tool),
             is_nested=bool(row.is_virtual),
             status='unfinished',
             denial=None,
@@ -138,7 +153,7 @@ class CallPairing:
                 self.start_call(row, block)
 
         if isinstance(row, UserRow):
-            self.turn_id = row.prompt_id or self.turn_id
+            self.turn_id = keep_name(row.prompt_id) or self.turn_id
 
         if isinstance(row, UserRow) and row.message:
             for block in list_blocks(row.message.content):
