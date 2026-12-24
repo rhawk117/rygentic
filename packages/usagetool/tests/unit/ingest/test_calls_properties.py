@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 import msgspec
 from hypothesis import example, given
 from hypothesis import strategies as st
-from rygentic_usagetool.ingest.calls import pair_calls
 from rygentic_usagetool.ingest.rows import RowReader
 
 from packages.usagetool.tests.records import REPOSITORY
@@ -24,6 +23,7 @@ from packages.usagetool.tests.unit.ingest.parser_inputs import (
     folder_names,
     free_texts,
     is_within,
+    pair_parsed_rows,
     secrets,
     short_texts,
     stamp_milliseconds,
@@ -39,7 +39,7 @@ PROGRAM_CHARACTERS = frozenset('_.+-')
 
 def pair_rows(*rows: TranscriptRow) -> list[CallRecord]:
     parsed = RowReader().read_rows(encode_lines(*rows))
-    return pair_calls(parsed, session_id='s1', repository=PurePath(REPOSITORY))
+    return pair_parsed_rows(parsed, repository=PurePath(REPOSITORY))
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

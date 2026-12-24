@@ -5,8 +5,9 @@ from typing import TYPE_CHECKING
 
 import msgspec
 import pytest
-from rygentic_usagetool.ingest.calls import pair_calls
 from rygentic_usagetool.ingest.rows import RowReader
+
+from packages.usagetool.tests.unit.ingest.parser_inputs import pair_parsed_rows
 
 if TYPE_CHECKING:
     from _pytest.mark import ParameterSet
@@ -40,13 +41,13 @@ def make_result_row(
     } | extra
 
 
-def pair_rows(*rows: dict[str, object]) -> list[CallRecord]:
-    lines = map(msgspec.json.encode, rows)
-    return pair_calls(RowReader().read_rows(lines), session_id='s1', repository=REPOSITORY)
+def pair_rows(*rows: dict[str, object], agent_id: str | None = None) -> list[CallRecord]:
+    parsed = RowReader().read_rows(map(msgspec.json.encode, rows))
+    return pair_parsed_rows(parsed, repository=REPOSITORY, agent_id=agent_id)
 
 
-def pair_one(*rows: dict[str, object]) -> CallRecord:
-    (call,) = pair_rows(*rows)
+def pair_one(*rows: dict[str, object], agent_id: str | None = None) -> CallRecord:
+    (call,) = pair_rows(*rows, agent_id=agent_id)
     return call
 
 
@@ -128,9 +129,11 @@ class TestPairCalls:
 
     def test_call_belongs_to_the_latest_prompt(self) -> None:
         prompt = {'type': 'user', 'uuid': 'u0', 'timestamp': '2026-03-02T12:00:00Z'}
-        use = make_use_row(agentId='g1', isVirtual=True, attributionSkill='review')
+        use = make_use_row(isVirtual=True, attributionSkill='review')
 
-        call = pair_one(prompt | {'promptId': 'p1'}, use | {'attributionPlugin': 'cookbook'})
+        call = pair_one(
+            prompt | {'promptId': 'p1'}, use | {'attributionPlugin': 'cookbook'}, agent_id='g1'
+        )
 
         assert (call.session_id, call.turn_id, call.agent_id, call.entry_uuid) == (
             's1',

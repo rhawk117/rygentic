@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 import msgspec
 from rygentic_usagetool.ingest.activity import EventLog, HookLog, ResponseLog
 from rygentic_usagetool.ingest.rows import RowReader
+from rygentic_usagetool.ingest.thread import TranscriptThread
 
 from packages.usagetool.tests.transcripts import (
     build_entry,
@@ -24,15 +25,17 @@ PULL_REQUEST = 'https://github.com/o/r/pull/1'
 
 
 def read_responses(*rows: TranscriptRow) -> list[ResponseRecord]:
-    log = ResponseLog(session_id='s1')
+    thread = TranscriptThread(session_id='s1')
+    log = ResponseLog(thread=thread)
     for row in RowReader().read_rows(encode_lines(*rows)):
+        thread.add_row(row)
         log.add_row(row)
 
     return log.list_responses()
 
 
 def read_hooks(*rows: TranscriptRow) -> list[HookRecord]:
-    log = HookLog(session_id='s1')
+    log = HookLog(thread=TranscriptThread(session_id='s1'))
     for row in RowReader().read_rows(encode_lines(*rows)):
         log.add_row(row)
 
@@ -40,7 +43,7 @@ def read_hooks(*rows: TranscriptRow) -> list[HookRecord]:
 
 
 def read_events(*rows: TranscriptRow) -> list[EventRecord]:
-    log = EventLog(session_id='s1')
+    log = EventLog(thread=TranscriptThread(session_id='s1'))
     for row in RowReader().read_rows(encode_lines(*rows)):
         log.add_row(row)
 

@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from typing import Literal
 
     from rygentic_usagetool.ingest.rows import AssistantMessage, Attachment, Row
+    from rygentic_usagetool.ingest.thread import TranscriptThread
 
 type HookOutcome = Literal['success', 'blocked', 'failed', 'cancelled']
 type EventKind = Literal['interruption', 'api_error', 'compaction', 'push', 'pull_request']
@@ -60,9 +61,7 @@ def find_error_code(error: object) -> str | None:
 
 @dataclass(slots=True, kw_only=True)
 class ResponseLog:
-    session_id: str
-    agent_id: str | None = None
-    turn_id: str | None = None
+    thread: TranscriptThread
     responses: dict[str, ResponseRecord] = field(default_factory=dict)
 
     def add_response(self, row: AssistantRow) -> None:
@@ -77,9 +76,9 @@ class ResponseLog:
         usage = message.usage or Usage()
         response = ResponseRecord(
             response_id=response_id,
-            session_id=self.session_id,
-            turn_id=self.turn_id,
-            agent_id=self.agent_id,
+            session_id=self.thread.session_id,
+            turn_id=self.thread.turn_id,
+            agent_id=self.thread.agent_id,
             at=row.timestamp,
             model=keep_name(message.model) or 'unknown',
             effort=keep_name(row.effort),
@@ -94,9 +93,6 @@ class ResponseLog:
         self.responses[response_id] = response
 
     def add_row(self, row: Row) -> None:
-        if isinstance(row, UserRow):
-            self.turn_id = keep_name(row.prompt_id) or self.turn_id
-
         if isinstance(row, AssistantRow):
             self.add_response(row)
 
@@ -106,8 +102,7 @@ class ResponseLog:
 
 @dataclass(slots=True, kw_only=True)
 class HookLog:
-    session_id: str
-    agent_id: str | None = None
+    thread: TranscriptThread
     outcomes: list[HookRecord] = field(default_factory=list)
     outcome_keys: set[HookKey] = field(default_factory=set)
     returned: dict[HookKey, HookRecord] = field(default_factory=dict)
@@ -115,8 +110,8 @@ class HookLog:
     def create_hook(self, attachment: Attachment, event: str, at: datetime) -> HookRecord:
         duration_ms = attachment.duration_ms
         return HookRecord(
-            session_id=self.session_id,
-            agent_id=self.agent_id,
+            session_id=self.thread.session_id,
+            agent_id=self.thread.agent_id,
             at=at,
             event=keep_name(event) or 'unknown',
             name=keep_name(attachment.hook_name or event) or 'unknown',
@@ -148,15 +143,14 @@ class HookLog:
 
 @dataclass(slots=True, kw_only=True)
 class EventLog:
-    session_id: str
-    agent_id: str | None = None
+    thread: TranscriptThread
     events: list[EventRecord] = field(default_factory=list)
     pull_requests: set[str] = field(default_factory=set)
 
     def create_event(self, kind: EventKind, at: datetime, entry_uuid: str | None) -> EventRecord:
         return EventRecord(
-            session_id=self.session_id,
-            agent_id=self.agent_id,
+            session_id=self.thread.session_id,
+            agent_id=self.thread.agent_id,
             entry_uuid=keep_name(entry_uuid),
             at=at,
             kind=kind,

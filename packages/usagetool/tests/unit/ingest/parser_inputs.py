@@ -8,12 +8,19 @@ from typing import TYPE_CHECKING
 
 import msgspec
 from hypothesis import strategies as st
+from rygentic_usagetool.ingest.calls import CallPairing
+from rygentic_usagetool.ingest.thread import TranscriptThread
 from rygentic_usagetool.ingest.transcript import TranscriptOrigin, TranscriptReader
 
 from packages.usagetool.tests.records import REPOSITORY, STARTED_AT
 from packages.usagetool.tests.transcripts import build_entry
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from rygentic_usagetool.ingest.records import CallRecord
+    from rygentic_usagetool.ingest.rows import Row
+
     from packages.usagetool.tests.transcripts import TranscriptRow
 
 LEAK_MARK = 'Zq9secretZq9'
@@ -107,3 +114,15 @@ ORIGIN = TranscriptOrigin(
     read_at=STARTED_AT,
 )
 READER = TranscriptReader(locator=PrefixLocator(), temp_folders=(PurePath('/scratch'),))
+
+
+def pair_parsed_rows(
+    rows: Iterable[Row], *, repository: PurePath, agent_id: str | None = None
+) -> list[CallRecord]:
+    thread = TranscriptThread(session_id='s1', agent_id=agent_id)
+    pairing = CallPairing(thread=thread, repository=repository)
+    for row in rows:
+        thread.add_row(row)
+        pairing.add_row(row)
+
+    return pairing.list_calls()

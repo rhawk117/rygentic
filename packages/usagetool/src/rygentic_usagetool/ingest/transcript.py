@@ -27,6 +27,7 @@ from rygentic_usagetool.ingest.rows import (
     UserRow,
     WorktreeStateRow,
 )
+from rygentic_usagetool.ingest.thread import TranscriptThread
 from rygentic_usagetool.ingest.turns import TurnLog
 
 if TYPE_CHECKING:
@@ -124,6 +125,7 @@ class SessionOverview:
 @dataclass(slots=True, kw_only=True)
 class TranscriptFold:
     locator: RepositoryLocator
+    thread: TranscriptThread
     pairing: CallPairing
     response_log: ResponseLog
     hook_log: HookLog
@@ -143,21 +145,17 @@ class TranscriptFold:
     def add_row(self, row: Row) -> None:
         self.overview.add_row(row)
         self.locate_calls()
+        self.thread.add_row(row)
         self.pairing.add_row(row)
         self.response_log.add_row(row)
         self.hook_log.add_row(row)
         self.event_log.add_row(row)
 
     def create_batch(self, source: SourceRecord) -> FactBatch:
-        agent_id = self.response_log.agent_id
-        calls = self.pairing.list_calls()
-        if agent_id is not None:
-            calls = [replace(call, agent_id=agent_id) for call in calls]
-
         return FactBatch(
             source=source,
             responses=tuple(self.response_log.list_responses()),
-            calls=tuple(calls),
+            calls=tuple(self.pairing.list_calls()),
             hooks=tuple(self.hook_log.list_hooks()),
             events=tuple(self.event_log.list_events()),
         )
@@ -166,12 +164,14 @@ class TranscriptFold:
 def create_fold(
     locator: RepositoryLocator, session_id: str, agent_id: str | None
 ) -> TranscriptFold:
+    thread = TranscriptThread(session_id=session_id, agent_id=agent_id)
     return TranscriptFold(
         locator=locator,
-        pairing=CallPairing(session_id=session_id, repository=PurePath()),
-        response_log=ResponseLog(session_id=session_id, agent_id=agent_id),
-        hook_log=HookLog(session_id=session_id, agent_id=agent_id),
-        event_log=EventLog(session_id=session_id, agent_id=agent_id),
+        thread=thread,
+        pairing=CallPairing(thread=thread, repository=PurePath()),
+        response_log=ResponseLog(thread=thread),
+        hook_log=HookLog(thread=thread),
+        event_log=EventLog(thread=thread),
     )
 
 

@@ -37,12 +37,9 @@ USER = {
     'cwd': '/work/app',
     'gitBranch': 'main',
     'version': '2.1.358',
-    'sessionId': 's1',
     'entrypoint': 'cli',
     'isVirtual': False,
-    'isMeta': False,
     'isCompactSummary': False,
-    'agentId': 'a1',
     'promptId': 'p1',
     'turnOrigin': 'human',
     'origin': {'kind': 'human'},
@@ -212,7 +209,7 @@ class TestRowFields:
         row = read_one(USER)
 
         assert isinstance(row, UserRow)
-        assert (row.session_id, row.git_branch, row.prompt_id) == ('s1', 'main', 'p1')
+        assert (row.git_branch, row.prompt_id) == ('main', 'p1')
         assert row.timestamp == datetime(2026, 3, 2, 12, tzinfo=UTC)
         assert row.git_operation
         assert row.git_operation.push

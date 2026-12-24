@@ -87,12 +87,6 @@ class Origin(msgspec.Struct, frozen=True, kw_only=True, gc=False):
     kind: str | None = None
 
 
-class GitCommit(msgspec.Struct, frozen=True, kw_only=True, gc=False):
-    sha: str | None = None
-    kind: str | None = None
-    branch: str | None = None
-
-
 class GitPush(msgspec.Struct, frozen=True, kw_only=True, gc=False):
     branch: str | None = None
 
@@ -100,19 +94,11 @@ class GitPush(msgspec.Struct, frozen=True, kw_only=True, gc=False):
 class GitPullRequest(msgspec.Struct, frozen=True, kw_only=True, gc=False):
     number: int | None = None
     url: str | None = None
-    action: str | None = None
-
-
-class GitBranch(msgspec.Struct, frozen=True, kw_only=True, gc=False):
-    ref: str | None = None
-    action: str | None = None
 
 
 class GitOperation(msgspec.Struct, frozen=True, kw_only=True, gc=False):
-    commit: GitCommit | None = None
     push: GitPush | None = None
     pr: GitPullRequest | None = None
-    branch: GitBranch | None = None
 
 
 class ToolUseResult(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
@@ -128,12 +114,9 @@ class EntryRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='came
     cwd: str | None = None
     git_branch: str | None = None
     version: str | None = None
-    session_id: str | None = None
     entrypoint: str | None = None
     is_virtual: bool | None = None
-    is_meta: bool | None = None
     is_compact_summary: bool | None = None
-    agent_id: str | None = None
 
 
 class UserRow(EntryRow, frozen=True, kw_only=True):
@@ -157,7 +140,6 @@ class AssistantRow(EntryRow, frozen=True, kw_only=True):
     effort: str | None = None
     attribution_skill: str | None = None
     attribution_plugin: str | None = None
-    attribution_mcp_server: str | None = None
     is_api_error_message: bool | None = None
     error: object = None
     message: AssistantMessage | None = None
@@ -183,7 +165,6 @@ class Attachment(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='ca
     hook_name: str | None = None
     tool_use_id: str | None = msgspec.field(default=None, name='toolUseID')
     duration_ms: float | None = None
-    exit_code: int | None = None
 
 
 class AttachmentRow(msgspec.Struct, frozen=True, kw_only=True, gc=False):
@@ -201,7 +182,6 @@ class CostStateRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='
 class PullRequestRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
     pr_number: int | None = None
     pr_url: str | None = None
-    pr_repository: str | None = None
     timestamp: Timestamp | None = None
 
 

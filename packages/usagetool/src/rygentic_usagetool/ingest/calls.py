@@ -22,11 +22,11 @@ from rygentic_usagetool.ingest.rows import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     from datetime import datetime
     from pathlib import PurePath
 
     from rygentic_usagetool.ingest.rows import Block, Row
+    from rygentic_usagetool.ingest.thread import TranscriptThread
     from rygentic_usagetool.scope import CallStatus, ErrorKind
 
 SHELL_TOOLS = frozenset({'Bash', 'Monitor', 'PowerShell'})
@@ -103,9 +103,8 @@ def finish_call(call: CallRecord, row: UserRow, block: Block) -> CallRecord:
 
 @dataclass(slots=True, kw_only=True)
 class CallPairing:
-    session_id: str
+    thread: TranscriptThread
     repository: PurePath
-    turn_id: str | None = None
     calls: dict[str, CallRecord] = field(default_factory=dict)
 
     def start_call(self, row: AssistantRow, block: Block) -> None:
@@ -119,9 +118,9 @@ class CallPairing:
         invoked_skill = find_skill(tool_input.skill) if block.name == 'Skill' else None
         call = CallRecord(
             call_id=call_id,
-            session_id=self.session_id,
-            turn_id=self.turn_id,
-            agent_id=keep_name(row.agent_id),
+            session_id=self.thread.session_id,
+            turn_id=self.thread.turn_id,
+            agent_id=self.thread.agent_id,
             entry_uuid=keep_name(row.uuid) or 'unknown',
             at=row.timestamp,
             duration_ms=None,
@@ -152,20 +151,9 @@ class CallPairing:
             for block in list_blocks(row.message.content):
                 self.start_call(row, block)
 
-        if isinstance(row, UserRow):
-            self.turn_id = keep_name(row.prompt_id) or self.turn_id
-
         if isinstance(row, UserRow) and row.message:
             for block in list_blocks(row.message.content):
                 self.end_call(row, block)
 
     def list_calls(self) -> list[CallRecord]:
         return list(self.calls.values())
-
-
-def pair_calls(rows: Iterable[Row], *, session_id: str, repository: PurePath) -> list[CallRecord]:
-    pairing = CallPairing(session_id=session_id, repository=repository)
-    for row in rows:
-        pairing.add_row(row)
-
-    return pairing.list_calls()
