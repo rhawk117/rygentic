@@ -129,7 +129,7 @@ class CallPairing:
             tool=tool,
             program=find_program(command),
             file_path=find_file_path(tool_input.file_path, self.repository),
-            skill=invoked_skill or keep_name(row.attribution_skill),
+            skill=invoked_skill or find_skill(row.attribution_skill),
             plugin=keep_name(row.attribution_plugin),
             mcp_server=find_mcp_server(tool),
             is_nested=bool(row.is_virtual),

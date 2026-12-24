@@ -132,7 +132,7 @@ class TranscriptFold:
     is_located: bool = False
 
     def locate_calls(self) -> None:
-        folder = self.overview.folder
+        folder = self.overview.cwd
         if self.is_located or folder is None:
             return
 

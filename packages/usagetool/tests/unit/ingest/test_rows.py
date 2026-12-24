@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import msgspec
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 from rygentic_usagetool.ingest.rows import (
     IGNORED_TYPES,
@@ -20,6 +20,9 @@ from rygentic_usagetool.ingest.rows import (
     WorktreeStateRow,
     join_text,
 )
+
+from packages.usagetool.tests.records import STARTED_AT
+from packages.usagetool.tests.unit.ingest.parser_inputs import is_within
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -128,6 +131,7 @@ def counted_lines() -> CountedLines:
 
 class TestRowReader:
     unknown_names = st.text(min_size=1).filter(is_unknown_type)
+    timed_types = ('user', 'assistant', 'system', 'attachment', 'pr-link')
 
     def assert_left_out(self, line: bytes, *, skipped: int, unknown: dict[str, int]) -> None:
         reader = RowReader()
@@ -158,9 +162,25 @@ class TestRowReader:
     def test_line_that_does_not_decode_is_skipped(self, unreadable: UnreadableLine) -> None:
         self.assert_left_out(unreadable.line, skipped=1, unknown={})
 
+    @pytest.mark.regression
     @given(row_type=unknown_names)
-    def test_unknown_type_is_counted_by_name(self, row_type: str) -> None:
-        self.assert_left_out(encode_line({'type': row_type}), skipped=0, unknown={row_type: 1})
+    @example(row_type='a' * 257).via('a name one over its limit was counted as it came')
+    def test_unknown_type_is_counted_by_a_bounded_name(self, row_type: str) -> None:
+        counted = row_type if is_within(row_type, 256) else 'unknown'
+
+        self.assert_left_out(encode_line({'type': row_type}), skipped=0, unknown={counted: 1})
+
+    @pytest.mark.regression
+    @given(row_type=st.sampled_from(timed_types), moment=st.datetimes(timezones=st.none()))
+    @example(row_type='user', moment=STARTED_AT.replace(tzinfo=None)).via(
+        'a time without a zone failed the whole transcript'
+    )
+    def test_row_with_a_time_without_a_zone_is_skipped(
+        self, row_type: str, moment: datetime
+    ) -> None:
+        row = {'type': row_type, 'uuid': 'u1', 'timestamp': moment.isoformat()}
+
+        self.assert_left_out(encode_line(row), skipped=1, unknown={})
 
     @given(row_type=st.sampled_from(sorted(IGNORED_TYPES)))
     def test_ignored_type_is_not_decoded_or_counted(self, row_type: str) -> None:

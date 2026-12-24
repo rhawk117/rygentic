@@ -1,18 +1,13 @@
-from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import PurePath
 from typing import TYPE_CHECKING
 
 import msgspec
 import pytest
-from rygentic_usagetool.ingest.transcript import (
-    AgentMeta,
-    Subagent,
-    TranscriptOrigin,
-    TranscriptReader,
-)
+from hypothesis import example, given
+from rygentic_usagetool.ingest.transcript import AgentMeta, Subagent, TranscriptReader
 
-from packages.usagetool.tests.records import REPOSITORY, STARTED_AT
+from packages.usagetool.tests.records import REPOSITORY
 from packages.usagetool.tests.transcripts import (
     build_prompt,
     build_reply,
@@ -20,26 +15,19 @@ from packages.usagetool.tests.transcripts import (
     build_tool_use,
     encode_lines,
 )
+from packages.usagetool.tests.unit.ingest.parser_inputs import (
+    ORIGIN,
+    READER,
+    PrefixLocator,
+    folder_names,
+)
 
 if TYPE_CHECKING:
     from rygentic_usagetool.ingest.records import FactBatch
 
     from packages.usagetool.tests.transcripts import TranscriptRow
 
-ORIGIN = TranscriptOrigin(
-    source_id='/config/s1.jsonl',
-    session_id='s1',
-    fingerprint='1:1',
-    parser_version=1,
-    read_at=STARTED_AT,
-)
 COST = {'type': 'cost-state', 'totalCostUSD': 1.5, 'totalLinesAdded': 4}
-
-
-@dataclass(slots=True, kw_only=True, frozen=True)
-class PrefixLocator:
-    def locate(self, cwd: str) -> str:
-        return REPOSITORY if cwd.startswith(REPOSITORY) else cwd
 
 
 @pytest.fixture
@@ -109,6 +97,20 @@ class TestReadSession:
         (session,) = read_session(reader, state, build_prompt('p1', cwd=None)).sessions
 
         assert session.repository == REPOSITORY
+
+    @pytest.mark.regression
+    @given(original=folder_names.map('/srv/{}'.format))
+    @example(original='/srv/other').via('calls were located in the original folder of a worktree')
+    def test_call_paths_are_relative_to_the_folder_of_the_first_cwd(self, original: str) -> None:
+        state = {'type': 'worktree-state', 'worktreeSession': {'originalCwd': original}}
+        use = build_tool_use('Read', {'file_path': f'{REPOSITORY}/src/a.py'})
+
+        batch = read_session(READER, state, use)
+
+        (session,) = batch.sessions
+        assert session.repository == REPOSITORY
+        (call,) = batch.calls
+        assert call.file_path == 'src/a.py'
 
     def test_no_record_holds_text(self, reader: TranscriptReader) -> None:
         use = build_tool_use('Bash', {'command': 'curl sk-secret'})

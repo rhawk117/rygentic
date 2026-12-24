@@ -3,9 +3,11 @@
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 import msgspec
+
+from rygentic_usagetool.ingest.programs import keep_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -38,6 +40,9 @@ IGNORED_TYPES = frozenset({
     'summary',
     'tools-used',
 })
+
+
+type Timestamp = Annotated[datetime, msgspec.Meta(tz=True)]
 
 
 class ToolInput(msgspec.Struct, frozen=True, kw_only=True, gc=False):
@@ -119,7 +124,7 @@ TOOL_USE_RESULT_DECODER = msgspec.json.Decoder(ToolUseResult)
 
 class EntryRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
     uuid: str
-    timestamp: datetime
+    timestamp: Timestamp
     cwd: str | None = None
     git_branch: str | None = None
     version: str | None = None
@@ -167,7 +172,7 @@ class CompactMetadata(msgspec.Struct, frozen=True, kw_only=True, gc=False, renam
 class SystemRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
     subtype: str | None = None
     uuid: str | None = None
-    timestamp: datetime | None = None
+    timestamp: Timestamp | None = None
     duration_ms: float | None = None
     compact_metadata: CompactMetadata | None = None
 
@@ -183,7 +188,7 @@ class Attachment(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='ca
 
 class AttachmentRow(msgspec.Struct, frozen=True, kw_only=True, gc=False):
     uuid: str | None = None
-    timestamp: datetime | None = None
+    timestamp: Timestamp | None = None
     attachment: Attachment | None = None
 
 
@@ -197,7 +202,7 @@ class PullRequestRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename
     pr_number: int | None = None
     pr_url: str | None = None
     pr_repository: str | None = None
-    timestamp: datetime | None = None
+    timestamp: Timestamp | None = None
 
 
 class TitleRow(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
@@ -282,7 +287,7 @@ class RowReader:
             return decoded
 
         if decoded not in IGNORED_TYPES:
-            self.unknown_types[decoded] += 1
+            self.unknown_types['unknown' if keep_name(decoded) is None else decoded] += 1
 
         return None
 
