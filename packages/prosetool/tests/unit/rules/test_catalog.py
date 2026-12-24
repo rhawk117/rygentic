@@ -31,11 +31,12 @@ def test_a_phrase_inside_a_word_does_not_match(letter: str) -> None:
 class Tell:
     rule_id: str
     line: str
+    name: str = ''
     marks: tuple[pytest.MarkDecorator, ...] = ()
 
     @property
     def param(self) -> ParameterSet:
-        return pytest.param(self, id=self.rule_id, marks=self.marks)
+        return pytest.param(self, id=self.name or self.rule_id, marks=self.marks)
 
 
 def tell_cases() -> pytest.MarkDecorator:
@@ -50,6 +51,8 @@ def tell_cases() -> pytest.MarkDecorator:
         Tell(rule_id='P07', line='We delve deeper.'),
         Tell(rule_id='P08', line='It serves as a gate.'),
         Tell(rule_id='P09', line='It is not just a tool but a habit.'),
+        Tell(rule_id='P10', line='It has speed, scale, and reach. It needs time, care, and money.'),
+        Tell(rule_id='P12', line='It runs from dawn to dusk, from coast to coast.'),
         Tell(rule_id='P13', line='No setup needed.'),
         Tell(rule_id='P14', line='One thing \N{EM DASH} another.'),
         Tell(rule_id='P15', line='**A** and **B** and **C**'),
@@ -63,11 +66,51 @@ def tell_cases() -> pytest.MarkDecorator:
         Tell(rule_id='P23', line='In order to start'),
         Tell(rule_id='P24', line='It could potentially fail.'),
         Tell(rule_id='P25', line='The future looks bright.'),
+        Tell(rule_id='P26', line='The report is high-quality.'),
         Tell(rule_id='P27', line='At its core it is a list.'),
         Tell(rule_id='P28', line="Let's dive in."),
+        Tell(rule_id='P29', line='## Speed\n\nIt matters.\n\nPeople leave slow pages.'),
+        Tell(rule_id='P30', line='It was added to replace a loop.'),
+        Tell(rule_id='P31', line='It ran. It broke. It stopped.'),
+        Tell(rule_id='P32', line='Symmetry is the language of trust.'),
         Tell(rule_id='P33', line='It broke. Look, it happens.'),
+        Tell(rule_id='P34', line='As an AI language model I agree.'),
+        Tell(rule_id='P35', line='Overall, it works.'),
+        Tell(rule_id='P36', line='We leverage it.'),
     ]
     return pytest.mark.parametrize('tell', [tell.param for tell in tells])
+
+
+def variant_cases() -> pytest.MarkDecorator:
+    documented = (pytest.mark.regression,)
+    variants = [
+        Tell(rule_id='P07', line='They delved deeper.', name='past-tense'),
+        Tell(rule_id='P07', line='The culinary landscape changed.', name='abstract-landscape'),
+        Tell(rule_id='P08', line='It represents a change.', name='represents', marks=documented),
+        Tell(rule_id='P09', line='It is fast, no wasted motion.', name='tail', marks=documented),
+        Tell(rule_id='P09', line="This isn't a tool, it's a mindset.", name='contrast'),
+        Tell(rule_id='P09', line="It's not a bug. It's a feature.", name='contrast-split'),
+        Tell(rule_id='P09', line="It doesn't just run, it flies.", name='contrast-verb'),
+        Tell(rule_id='P14', line='The policy--announced late.', name='unspaced-hyphens'),
+        Tell(rule_id='P15', line='**A** is\n**B** and\n**C** too', name='bold-over-lines'),
+        Tell(rule_id='P17', line='## Global Plans and New Partnerships', name='minor-word'),
+        Tell(rule_id='P17', line='## 1. Global Plans and New Partnerships', name='numbered'),
+        Tell(
+            rule_id='P18',
+            line='\N{REGIONAL INDICATOR SYMBOL LETTER U}\N{REGIONAL INDICATOR SYMBOL LETTER S}',
+            name='flag',
+        ),
+        Tell(rule_id='P18', line='Due \N{ALARM CLOCK}', name='clock'),
+        Tell(rule_id='P31', line='No setup. No config files.', name='paired-no'),
+        Tell(rule_id='P32', line='It is not a tool but a mirror.', name='not-but'),
+        Tell(rule_id='P34', line='Dear [Your Name], hello', name='placeholder'),
+        Tell(rule_id='P34', line='Seen on 2025-XX-XX.', name='date-placeholder'),
+        Tell(rule_id='P34', line='It grew :contentReference[1]', name='citation-markup'),
+        Tell(rule_id='P34', line='It grew turn0search3', name='search-marker'),
+        Tell(rule_id='P34', line='[x](https://a.example/?utm_source=openai)', name='tracking'),
+        Tell(rule_id='P35', line='## Key Takeaways', name='closing-heading'),
+    ]
+    return pytest.mark.parametrize('tell', [variant.param for variant in variants])
 
 
 def plain_line_cases() -> pytest.MarkDecorator:
@@ -80,6 +123,14 @@ def plain_line_cases() -> pytest.MarkDecorator:
             pytest.param('Run it with --strict on.', id='command-option'),
             pytest.param('| a | b |', id='table-row'),
             pytest.param('It is not only slow.', id='negation-without-a-turn'),
+            pytest.param('Print it in landscape mode.', id='page-orientation'),
+            pytest.param('It is a high-quality report.', id='hyphenated-pair-before-its-noun'),
+            pytest.param('## Working with the GitHub API', id='heading-with-a-product-name'),
+            pytest.param('Open [your guide](guide.md) first.', id='link-that-says-your'),
+            pytest.param('It has speed, scale, and reach.', id='one-triplet'),
+            pytest.param('It runs from dawn to dusk.', id='one-range'),
+            pytest.param('It ran. It broke.', id='two-short-sentences'),
+            pytest.param('## Speed\n\nPages load in a second on most phones.', id='full-lead-in'),
         ],
     )
 
@@ -90,6 +141,10 @@ class TestDefaultRules:
 
     @tell_cases()
     def test_a_tell_matches_its_own_rule_only(self, tell: Tell) -> None:
+        assert self.list_matching(tell.line) == [tell.rule_id]
+
+    @variant_cases()
+    def test_a_variant_matches_the_same_rule(self, tell: Tell) -> None:
         assert self.list_matching(tell.line) == [tell.rule_id]
 
     @plain_line_cases()

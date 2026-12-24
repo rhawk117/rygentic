@@ -1,28 +1,32 @@
-# Communication and rhetoric patterns (P20 to P22, P27 to P33)
+# Communication and rhetoric patterns (P20 to P22, P27 to P34)
 
-Chatbot correspondence that leaks into content, plus the rhetorical moves models use to sound authoritative or dramatic. P29 to P32 need a reader.
+Chatbot correspondence that leaks into content, plus the rhetorical moves models use to sound authoritative or dramatic.
 
 ## P20. Collaborative communication artifacts
 
 Detector: phrases only.
 
-Words to watch: `I hope this helps`, `Of course!`, `Certainly!`, `You're absolutely right!`, `Would you like...`, `Want me to...?`, `Should I continue?`, `let me know`, `here is a...`
+Script matches: `I hope this helps`, `Of course!`, `Certainly!`, `Would you like me to`, `Want me to`, `Should I continue`, `let me know if`, `feel free to ask`, `here is an overview`, `here is a summary`
+
+Read for: `here is a`, `let me know`
 
 Text meant as chatbot correspondence gets pasted as content.
 
 Before:
 
-> Here is an overview of the French Revolution. I hope this helps! Let me know if you'd like me to expand on any section.
+> Here is an overview of the French Revolution. It began in 1789, when a financial crisis and food shortages led to widespread unrest. I hope this helps! Let me know if you'd like me to expand on any section.
 
 After:
 
-> The French Revolution began in 1789 when financial crisis and food shortages led to widespread unrest.
+> The French Revolution began in 1789, when a financial crisis and food shortages led to widespread unrest.
 
 ## P21. Knowledge-cutoff disclaimers and speculative gap-filling
 
 Detector: phrases only.
 
-Words to watch: `as of [date]`, `Up to my last training update`, `While specific details are limited/scarce...`, `based on available information`, `not publicly available`, `maintains a low profile`, `keeps personal details private`, `prefers to stay out of the spotlight`, `likely [grew up/studied/began]`, `it is believed that`
+Script matches: `as of my last`, `Up to my last training update`, `While specific details are`, `based on available information`, `not publicly available`, `not extensively documented`, `maintains a low profile`, `keeps personal details private`, `prefers to stay out of the spotlight`, `likely grew up`, `it is believed that`
+
+Read for: `likely studied`, `likely began`
 
 Two related tells. Older models leave hard knowledge-cutoff disclaimers in the text. And when a model can't find a source, it writes a paragraph about not finding one, then invents plausible filler to cover the gap. For a private person the guess almost always lands on the same stock phrases ("maintains a low profile", "keeps personal details private"), none of it sourced. Say what isn't known, or cut the sentence; don't dress a guess up as fact.
 
@@ -64,7 +68,9 @@ After:
 
 Detector: phrases only (`fundamentally` is excluded as too common).
 
-Phrases to watch: `The real question is`, `at its core`, `in reality`, `what really matters`, `fundamentally`, `the deeper issue`, `the heart of the matter`
+Script matches: `The real question is`, `at its core`, `in reality`, `what really matters`, `the deeper issue`, `the heart of the matter`
+
+Read for: `fundamentally`
 
 LLMs use these phrases to pretend they are cutting through noise to some deeper truth, when the sentence that follows usually restates an ordinary point with extra ceremony.
 
@@ -80,21 +86,21 @@ After:
 
 Detector: phrases only.
 
-Phrases to watch: `Let's dive in`, `let's explore`, `let's break this down`, `here's what you need to know`, `now let's look at`, `without further ado`
+Script matches: `Let's dive in`, `let's explore`, `let's break this down`, `let's take a closer look`, `here's what you need to know`, `now let's look at`, `without further ado`
 
 LLMs announce what they are about to do instead of doing it. The meta-commentary slows the writing down and gives it a tutorial-script feel.
 
 Before:
 
-> Let's dive into how caching works in Next.js. Here's what you need to know.
+> Let's dive into how caching works in Next.js. Here's what you need to know. Next.js caches data at several layers, including request memoization, the data cache, and the router cache.
 
 After:
 
-> Next.js caches data at multiple layers, including request memoization, the data cache, and the router cache.
+> Next.js caches data at several layers, including request memoization, the data cache, and the router cache.
 
 ## P29. Fragmented headers
 
-Detector: no.
+Detector: yes (a heading, then a paragraph of one sentence with at most five words, then more text). Whether a longer one-line paragraph restates its heading needs a read.
 
 A heading followed by a one-line paragraph that restates the heading before the real content begins. It is a rhetorical warm-up that adds nothing.
 
@@ -114,21 +120,25 @@ After:
 
 ## P30. Diff-anchored writing
 
-Detector: no.
+Detector: phrases only. Ignore the hits in a changelog, release notes or a migration guide.
+
+Script matches: `was added to replace`, `has been updated to support`, `instead of the old implementation`, `the previous approach`, `now uses`
+
+Read for: `no longer`, `used to`, `we changed`
 
 Documentation or comments written as if narrating a change rather than describing the thing as it is. Unless the document is inherently version-scoped (changelogs, release notes, migration guides), it should read coherently without knowing what changed in the last commit.
 
 Before:
 
-> This function was added to replace the previous approach of iterating through all items, which caused O(n²) performance.
+> This function was added to replace the previous approach of iterating through all items, which was O(n²). It now uses a hash map, so lookups are O(1).
 
 After:
 
-> This function uses a hash map for O(1) lookups, avoiding the O(n²) cost of naive iteration.
+> This function looks items up in a hash map, so lookups are O(1). Iterating through all items would be O(n²).
 
 ## P31. Manufactured punchlines and staccato drama
 
-Detector: no.
+Detector: runs only (three or more sentences in a row with at most six words each, or two fragments in a row that open with "No"). Quotable closers need a read.
 
 LLMs make every sentence land like a quotable closer, then stack short declarative fragments to manufacture drama. A single short sentence for emphasis is fine; a run of them sounds engineered.
 
@@ -142,11 +152,13 @@ After:
 
 ## P32. Aphorism formulas
 
-Detector: no.
+Detector: phrases only.
 
-Words to watch: `X is the Y of Z`, `X becomes a trap`, `X is not a tool but a mirror`, `the language of`, `the currency of`, `the architecture of`
+Script matches: `is the language of`, `is the currency of`, `is the architecture of`, `is the backbone of`, `becomes a trap`, `is not a tool but a mirror`
 
-LLMs turn ordinary claims into reusable aphorisms that sound profound without adding precision. Replace the formula with the concrete claim it gestures at.
+Read for: `X is the Y of Z`
+
+LLMs turn ordinary claims into reusable aphorisms that sound deep without adding precision. Replace the formula with the concrete claim it gestures at.
 
 Before:
 
@@ -160,7 +172,9 @@ After:
 
 Detector: yes, at sentence start only.
 
-Phrases to watch: `Honestly?`, `Look,`, `Here's the thing`, `The thing is`, `Let's be honest`, `Real talk`, when used as standalone hooks or fake-candid pauses before an ordinary point.
+Script matches: `Honestly?`, `Look,`, `Here's the thing.`, `The thing is,`, `Let's be honest.`, `Real talk.`
+
+These count when used as standalone hooks or fake-candid pauses before an ordinary point.
 
 The tell is the theatrical pause-and-reveal: a one-word question or aside, then the "real" answer. A person being honest usually just says the thing.
 
@@ -171,3 +185,21 @@ Before:
 After:
 
 > Whether it's worth the price depends on how often you'll use it.
+
+## P34. Chatbot leftovers
+
+Detector: yes. It also reads link targets, which the other rules skip.
+
+Script matches: `As an AI language model`, `[Your Name]`, `[insert link here]`, `2025-XX-XX`, `INSERT_SOURCE_URL`, `PASTE_VIDEO_URL_HERE`, `oaicite`, `contentReference`, `turn0search0`, `[cite_start]`, `utm_source=chatgpt.com`, `referrer=grok.com`
+
+Refusals, unfilled placeholders, broken citation markup and tracking parameters show that text was pasted from a chatbot. Remove the markup, the refusal and the tracking parameter. A placeholder stands for a missing fact, so ask the user for the value or cut the sentence. In a template, placeholders belong there and the hit is a false positive.
+
+Before:
+
+> As an AI language model, I can't verify this, but the mill closed in 1987 :contentReference[oaicite:0]{index=0}. See [the archive](https://example.org/mill?utm_source=chatgpt.com) or write to [Your Name].
+
+After:
+
+> The mill closed in 1987. See [the archive](https://example.org/mill).
+
+The disclaimer said the date was unverified, so tell the user that when you report the change.

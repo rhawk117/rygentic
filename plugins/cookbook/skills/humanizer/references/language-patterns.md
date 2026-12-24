@@ -1,12 +1,16 @@
 # Language and grammar patterns (P07 to P13)
 
-Word choice and sentence construction. P07, P08, P09 and P13 have detector rules; P10, P11 and P12 need a reader.
+Word choice and sentence construction. All but P11 have detector rules, and P10 is advisory: it never counts toward a cluster.
 
 ## P07. Overused AI vocabulary
 
-Detector: yes, minus the noisiest words (see reference.md).
+Detector: yes, with inflections, minus the noisiest words (see reference.md).
 
-High-frequency words: `actually`, `additionally`, `align with`, `crucial`, `delve`, `emphasizing`, `enduring`, `enhance`, `fostering`, `garner`, `highlight` (verb), `interplay`, `intricate/intricacies`, `key` (adjective), `landscape` (abstract noun), `pivotal`, `showcase`, `tapestry` (abstract noun), `testament`, `underscore` (verb), `valuable`, `vibrant`
+Script matches: `additionally`, `align with`, `crucial`, `delve`, `delved`, `emphasizing`, `enduring`, `enhance`, `enhanced`, `fostering`, `garner`, `interplay`, `intricate`, `intricacies`, `landscape`, `showcase`, `tapestry`, `underscore`
+
+Read for: `actually`, `highlight` (verb), `key` (adjective), `pivotal`, `testament`, `valuable`
+
+`landscape` and `tapestry` count only as abstract nouns. The script reports `vibrant` under P04, and `a testament to` and `pivotal role` under P01.
 
 These words appear far more often in post-2023 text, and they tend to co-occur.
 
@@ -22,7 +26,9 @@ After:
 
 Detector: yes.
 
-Words to watch: `serves as/stands as/marks/represents [a]`, `boasts/features/offers [a]`
+Script matches: `serves as`, `stands as`, `marks a`, `represents a`, `boasts`, `features a`, `offers a`
+
+A literal use is fine: in "each line represents a commit" the verb is the plainest one.
 
 LLMs substitute elaborate constructions for a plain "is", "are" or "has".
 
@@ -38,7 +44,11 @@ After:
 
 Detector: yes.
 
-Constructions like "Not only...but..." or "It's not just about..., it's..." are overused. So are clipped tailing-negation fragments such as "no guessing" or "no wasted motion" tacked onto the end of a sentence instead of written as a real clause.
+Script matches: `not just a song but`, `it's not about`, `this isn't a tool, it's`, `it's not a bug. It's`, `doesn't just run, it`, `, no guessing`, `, no wasted motion.`
+
+Read for: `should be treated as X rather than Y`
+
+Constructions like "Not only...but..." or "It's not just about..., it's..." are overused, also when they are split over two sentences. So are clipped tailing-negation fragments such as "no guessing" or "no wasted motion" tacked onto the end of a sentence instead of written as a real clause.
 
 Before:
 
@@ -58,7 +68,7 @@ After:
 
 ## P10. Rule of three overuse
 
-Detector: no. Triplets are everywhere in ordinary prose; judge by whether the third item earns its place.
+Detector: advisory, when one paragraph holds two or more triplets. Triplets are everywhere in ordinary prose; judge by whether the third item earns its place.
 
 LLMs force ideas into groups of three to appear comprehensive.
 
@@ -86,7 +96,7 @@ After:
 
 ## P12. False ranges
 
-Detector: no. Whether X and Y sit on a real scale is a semantic question.
+Detector: two ranges in a row only ("from A to B, from C to D"). Whether X and Y sit on a real scale is a semantic question, so read single ranges yourself.
 
 LLMs use "from X to Y" constructions where X and Y aren't on a meaningful scale.
 

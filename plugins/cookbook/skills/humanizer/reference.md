@@ -13,21 +13,37 @@ Read this before acting on detector hits or deciding that a passage needs rewrit
 | `hits_per_1000_words` | All hits normalized by length; compare drafts of the same text, not different texts |
 | `rule_counts` | Hits per pattern ID |
 | `clusters` | Paragraphs where at least `--cluster-threshold` distinct rules fired (default 3): `paragraph`, the line it starts on, and `rule_ids` |
-| `hits` | Every match with `rule_id`, `name`, `category`, `line`, `column`, `paragraph`, and `excerpt` |
+| `hits` | Every match with `rule_id`, `name`, `category`, `line`, `column`, `paragraph`, `excerpt`, and `advisory` |
 
-Exit codes: 0 clean or no gate set, 1 when clustered paragraphs exceed `--fail-over N`, 2 when an input can't be read.
+Exit codes: 0 clean or no gate set, 1 when clustered paragraphs exceed `--fail-over N` or a rule named by `--forbid` matches anywhere, 2 when an input can't be read.
 
 How to weigh it:
 
 - A cluster is the signal. Three or more distinct patterns in one paragraph almost always means a rewrite.
 - An isolated hit is a question, not a verdict. Check it against the false-positive list below before touching it.
 - Repeated hits of one rule (eight P07s, no other rules) usually mean a writer's tic or a domain where the word is literal ("crucial" in a medical note). Look before rewriting.
-- Zero hits does not mean human. The detector only covers mechanical patterns; P10, P11, P12, P26 and P29 to P32 need a read, and so does passive voice under P13.
+- An advisory hit (P10) never counts toward a cluster. It points at a paragraph to read, nothing more.
+- Zero hits does not mean human. The detector only covers mechanical patterns. P11 and passive voice under P13 always need a read, and so do the phrases the reference files list under "Read for".
 - Never report a percentage or an "AI likelihood". The detector doesn't produce one and nothing in this skill supports one.
 
-What the detector skips as secondhand text: frontmatter, fenced code, blockquotes, inline code, link targets, and anything inside straight or curly double quotes. A word that is being discussed rather than used belongs in one of those, which is why the reference files list watched words as inline code.
+What the detector skips as secondhand text: frontmatter, fenced and indented code, blockquotes, HTML comments, inline code, link targets, bare URLs, and anything inside straight or curly double quotes. P34 is the exception: it also reads link targets and URLs. A word that is being discussed rather than used belongs in one of those, which is why the reference files list watched words as inline code.
 
-Deliberately excluded from the rules because they misfire on ordinary prose: `actually`, `key`, `valuable`, `fundamentally`, `features`, curly apostrophes, single triplets (P10), and predicate hyphens (P26).
+Deliberately excluded from the rules because they misfire on ordinary prose: `actually`, `key`, `valuable`, `fundamentally`, `robust`, `comprehensive`, `rather than`, curly apostrophes, single triplets (P10), and single ranges (P12).
+
+## Reading the comparison
+
+`rygentic-prosetool compare BEFORE AFTER` prints one JSON object with two lists, `added` and `dropped`. Each entry has a `kind`, a `value`, and the `line` in the text it comes from. It exits 1 when any entry fails, and 2 when an input can't be read.
+
+| Kind | What is compared | Added | Dropped |
+| --- | --- | --- | --- |
+| `number` | Digits; zero to twelve also match when spelled out | Fails | Listed only |
+| `name` | Capitalized words, except a plain word that opens a sentence | Fails | Listed only |
+| `link`, `quote`, `code` | The link target, or the text inside the marks | Fails | Fails |
+| `block` | Frontmatter, code blocks, blockquotes, HTML comments | Fails | Fails |
+
+Line wrapping, thousands separators, quote style, and tracking parameters such as `utm_source` don't count as changes.
+
+The comparison misses an invented claim that has no number or name, a name that opens a sentence, and a number moved to the wrong claim. Read for those.
 
 ## What not to flag
 
@@ -63,4 +79,4 @@ When you see these, lean toward leaving the prose alone. They are evidence of a 
 
 ## Source
 
-Based on [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by WikiProject AI Cleanup from observations of thousands of instances of AI-generated text. Its key insight: LLMs use statistical algorithms to guess what should come next, so the result tends toward the most statistically likely result that applies to the widest variety of cases.
+Based on [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by WikiProject AI Cleanup from observations of thousands of instances of AI-generated text. P36 and the choice of which phrases to script are this skill's own. The guide's key insight: LLMs use statistical algorithms to guess what should come next, so the result tends toward the most statistically likely result that applies to the widest variety of cases.
