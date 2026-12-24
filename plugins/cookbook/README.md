@@ -19,7 +19,7 @@ Skills for building Claude Code skills, subagents, hooks and rules, and for clea
 /plugin install cookbook@rygentic
 ```
 
-The plugin needs [uv](https://docs.astral.sh/uv/) on PATH. The first run of a check downloads its pinned dependencies, and Python 3.14 if you don't have it.
+The plugin needs [uv](https://docs.astral.sh/uv/) on PATH. The first run of a check downloads its pinned dependencies, and Python 3.15 if you don't have it.
 
 The scripts that `create-hooks` writes run with your own `python3`, version 3.12 or newer.
 

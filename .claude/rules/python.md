@@ -16,7 +16,7 @@ copy the shape, never the names.
 - `uv` only: `uv init` to scaffold, `uv add` and `uv remove` for dependencies, `uv run python`. Never bare `python`, `python3` or `pip`, and never hand-edit dependency tables.
 - Use the project's ruff and ty config when it has one and never weaken it.
 - Before calling work done, run `uv run ruff check`, `uv run ruff format --check`, `uv run ty check` and `uv run pytest`.
-- Target the project's `requires-python`, default 3.14. Check current stdlib docs instead of trusting memory.
+- Target the project's `requires-python`, default 3.15. Check current stdlib docs instead of trusting memory.
 - When a requirement is missing, ask instead of guessing. When a pattern has no clean equivalent, say so.
 - When editing existing code, keep its names and patterns. More code for the same result with no readability gain is never acceptable.
 - No em dashes anywhere, including strings and docs.
