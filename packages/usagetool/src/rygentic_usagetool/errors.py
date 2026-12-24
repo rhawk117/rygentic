@@ -9,6 +9,7 @@ from rygentic_usagetool.scope import RepositoryScope, SessionScope
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from rygentic_usagetool.aggregate.metrics import Dimension
     from rygentic_usagetool.scope import Scope
 
 
@@ -28,6 +29,16 @@ class UnknownMetricError(CannotCheckError):
         self.name = name
         self.known = known
         super().__init__(f'unknown metric {name!r}: the known metrics are {", ".join(known)}')
+
+
+class IncompatibleDimensionError(CannotCheckError):
+    def __init__(self, *, metric: str, dimension: Dimension) -> None:
+        self.metric = metric
+        self.dimension = dimension
+        super().__init__(
+            f'metric {metric} has no dimension {dimension}: drop the dimension or the metric, '
+            'and see aggregate --list for the dimensions of each metric'
+        )
 
 
 class ArchiveMissingError(CannotCheckError):

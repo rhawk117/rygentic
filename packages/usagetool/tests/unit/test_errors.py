@@ -6,6 +6,7 @@ import pytest
 from rygentic_usagetool.errors import (
     ArchiveMissingError,
     EntryNotFoundError,
+    IncompatibleDimensionError,
     InvalidQueryError,
     NoSessionsError,
     SessionNotFoundError,
@@ -31,6 +32,11 @@ def error_message_cases() -> pytest.MarkDecorator:
                 UnknownMetricError(name='costs', known=('cost_usd', 'turns')),
                 ('costs', 'cost_usd', 'turns'),
                 id='unknown-metric',
+            ),
+            pytest.param(
+                IncompatibleDimensionError(metric='cost_usd', dimension='tool'),
+                ('cost_usd', 'tool'),
+                id='incompatible-dimension',
             ),
             pytest.param(ArchiveMissingError(path=STORE), (str(STORE),), id='archive'),
             pytest.param(SessionNotFoundError(session_id='s-9'), ('s-9',), id='session'),
