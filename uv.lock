@@ -7,7 +7,6 @@ members = [
     "rygentic",
     "rygentic-agenttool",
     "rygentic-core",
-    "rygentic-hooks",
     "rygentic-hooktool",
     "rygentic-prosetool",
     "rygentic-ruletool",
@@ -643,17 +642,6 @@ requires-dist = [
     { name = "msgspec", specifier = ">=0.23.0" },
     { name = "pyyaml", specifier = ">=6" },
 ]
-
-[[package]]
-name = "rygentic-hooks"
-version = "0.1.0"
-source = { editable = "packages/hooks" }
-dependencies = [
-    { name = "msgspec" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "msgspec", specifier = ">=0.23.0" }]
 
 [[package]]
 name = "rygentic-hooktool"
