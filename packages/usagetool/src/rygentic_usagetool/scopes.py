@@ -5,29 +5,27 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import chain
 from operator import attrgetter
+from os import stat_result
 from typing import TYPE_CHECKING
 
 import msgspec
 
 from rygentic_usagetool.ingest.discover import (
-    SessionFinder,
     find_session_folder,
+    find_status,
     list_subagent_transcripts,
+    list_transcripts,
 )
 from rygentic_usagetool.ingest.transcript import is_temporary
-from rygentic_usagetool.scope import EverythingScope, Period
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
-    from os import stat_result
     from pathlib import Path
 
     from rygentic_usagetool.ingest.sources import TranscriptSource
     from rygentic_usagetool.ingest.transcript import TempFolders
     from rygentic_usagetool.locate import RepositoryLocator
     from rygentic_usagetool.store import UsageTables
-
-ALL_TIME = Period(start=datetime.min.replace(tzinfo=UTC), end=datetime.max.replace(tzinfo=UTC))
 
 
 class RepositorySummary(msgspec.Struct, frozen=True, kw_only=True):
@@ -49,18 +47,11 @@ class SessionSighting:
     source_bytes: int = 0
 
 
-def find_status(path: Path) -> stat_result | None:
-    try:
-        return path.stat()
-    except FileNotFoundError:
-        return None
-
-
 def sight_transcript(
     transcript: Path, repository: str, *, temporary: bool
 ) -> SessionSighting | None:
     files = (transcript, *list_subagent_transcripts(transcript))
-    statuses = list(filter(None, map(find_status, files)))
+    statuses = [status for status in map(find_status, files) if isinstance(status, stat_result)]
     if not statuses:
         return None
 
@@ -82,12 +73,8 @@ class LiveSessions:
     temp_folders: TempFolders
 
     def group_by_folder(self) -> dict[str, list[Path]]:
-        finder = SessionFinder(
-            config_dir=self.config_dir, locator=self.locator, temp_folders=self.temp_folders
-        )
-        everything = EverythingScope(period=ALL_TIME, include_temporary=True)
         transcripts_by_folder: defaultdict[str, list[Path]] = defaultdict(list)
-        for transcript in finder.find_transcripts(everything):
+        for transcript in list_transcripts(self.config_dir):
             if (folder := find_session_folder(transcript)) is not None:
                 transcripts_by_folder[folder].append(transcript)
 

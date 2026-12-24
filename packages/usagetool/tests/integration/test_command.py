@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from rygentic_usagetool.main import main
 
+from packages.usagetool.tests.fakes import lock_transcript
 from packages.usagetool.tests.transcripts import (
     build_prompt,
     build_reply,
@@ -14,11 +15,15 @@ from packages.usagetool.tests.transcripts import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
     from pathlib import Path
 
     from _pytest.mark import ParameterSet
 
-SCOPE = ('--all', '--since', '2026-03-01', '--until', '2026-03-03')
+    from packages.usagetool.tests.fakes import Lock
+
+PERIOD = ('--since', '2026-03-01', '--until', '2026-03-03')
+SCOPE = ('--all', *PERIOD)
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -49,10 +54,53 @@ def cannot_run_cases() -> pytest.MarkDecorator:
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
+class LockedCollect:
+    name: str
+    lock: Lock
+    scope: tuple[str, ...]
+    marks: tuple[pytest.MarkDecorator, ...] = ()
+
+    @property
+    def param(self) -> ParameterSet:
+        return pytest.param(self, id=self.name, marks=self.marks)
+
+
+def locked_collect_cases() -> pytest.MarkDecorator:
+    repository = ('--repo', '/work/app', *PERIOD)
+    regression = (pytest.mark.regression,)
+    cases = (
+        LockedCollect(
+            name='unopenable-repository', lock='unopenable', scope=repository, marks=regression
+        ),
+        LockedCollect(name='unopenable-all', lock='unopenable', scope=SCOPE),
+        LockedCollect(
+            name='unenterable-repository', lock='unenterable', scope=repository, marks=regression
+        ),
+        LockedCollect(name='unenterable-all', lock='unenterable', scope=SCOPE, marks=regression),
+    )
+    return pytest.mark.parametrize('locked_collect', [case.param for case in cases], indirect=True)
+
+
+def scopes_lock_cases() -> pytest.MarkDecorator:
+    return pytest.mark.parametrize(
+        'locked_transcript',
+        [
+            pytest.param('unopenable', id='unopenable'),
+            pytest.param('unenterable', id='unenterable', marks=pytest.mark.regression),
+        ],
+        indirect=True,
+    )
+
+
+@dataclass(slots=True, kw_only=True, frozen=True)
 class UsageCli:
     config_dir: Path
     store: Path
     capsys: pytest.CaptureFixture[str]
+
+    @property
+    def transcript(self) -> Path:
+        return self.config_dir.joinpath('projects', 'app', 's1.jsonl')
 
     def run(self, *argv: str) -> tuple[int, str, str]:
         exit_code = main(argv, {'CLAUDE_CONFIG_DIR': str(self.config_dir)})
@@ -79,6 +127,38 @@ def usage_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> UsageCli:
         build_reply('m2', seconds=3),
     )
     return UsageCli(config_dir=config_dir, store=tmp_path.joinpath('store'), capsys=capsys)
+
+
+@pytest.fixture
+def locked_collect(request: pytest.FixtureRequest, usage_cli: UsageCli) -> Generator[LockedCollect]:
+    collect: LockedCollect = request.param
+    with lock_transcript(usage_cli.transcript, collect.lock):
+        yield collect
+
+
+@pytest.fixture
+def locked_transcript(request: pytest.FixtureRequest, usage_cli: UsageCli) -> Generator[None]:
+    with lock_transcript(usage_cli.transcript, request.param):
+        yield
+
+
+class TestLockedTranscript:
+    @locked_collect_cases()
+    def test_collect_lists_it_as_unreadable(
+        self, usage_cli: UsageCli, locked_collect: LockedCollect
+    ) -> None:
+        exit_code, output, _ = usage_cli.run_with_store('collect', *locked_collect.scope)
+
+        assert exit_code == 1
+        unreadable = [source['source_id'] for source in json.loads(output)['unreadable']]
+        assert unreadable == [str(usage_cli.transcript)]
+
+    @scopes_lock_cases()
+    @pytest.mark.usefixtures('locked_transcript')
+    def test_scopes_still_runs(self, usage_cli: UsageCli) -> None:
+        exit_code, _, problem = usage_cli.run('scopes')
+
+        assert (exit_code, problem) == (0, '')
 
 
 class TestCommands:

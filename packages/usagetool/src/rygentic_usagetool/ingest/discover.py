@@ -13,10 +13,14 @@ from rygentic_usagetool.scope import RepositoryScope, SessionScope
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from datetime import datetime
+    from os import stat_result
 
     from rygentic_usagetool.ingest.transcript import TempFolders
     from rygentic_usagetool.locate import RepositoryLocator
     from rygentic_usagetool.scope import Scope
+
+
+UNREADABLE_STAMP = 'unreadable'
 
 
 def find_temp_folders() -> TempFolders:
@@ -29,20 +33,33 @@ def find_temp_folders() -> TempFolders:
     )
 
 
-def stamp_file(path: Path) -> str | None:
+def find_status(path: Path) -> stat_result | OSError | None:
     try:
-        status = path.stat()
-    except FileNotFoundError:
+        return path.stat()
+    except FileNotFoundError, NotADirectoryError:
         return None
+    except OSError as error:
+        return error
+
+
+def stamp_file(path: Path) -> str | None:
+    status = find_status(path)
+    if status is None:
+        return None
+
+    if isinstance(status, OSError):
+        return UNREADABLE_STAMP
 
     return f'{status.st_size}:{status.st_mtime_ns}'
 
 
 def is_changed_since(path: Path, moment: datetime) -> bool:
-    try:
-        status = path.stat()
-    except FileNotFoundError:
+    status = find_status(path)
+    if status is None:
         return False
+
+    if isinstance(status, OSError):
+        return True
 
     return status.st_mtime >= moment.timestamp()
 
@@ -56,12 +73,24 @@ def find_folder(lines: Iterable[bytes]) -> str | None:
     return overview.folder
 
 
+def read_session_folder(transcript: Path) -> str | None:
+    with transcript.open('rb') as lines:
+        return find_folder(lines)
+
+
 def find_session_folder(transcript: Path) -> str | None:
     try:
-        with transcript.open('rb') as lines:
-            return find_folder(lines)
+        return read_session_folder(transcript)
     except OSError:
         return None
+
+
+def list_transcripts(config_dir: Path) -> list[Path]:
+    projects = config_dir.joinpath('projects')
+    if not projects.is_dir():
+        raise ArchiveMissingError(path=projects)
+
+    return sorted(projects.glob('*/*.jsonl'))
 
 
 def list_subagent_transcripts(transcript: Path) -> list[Path]:
@@ -76,7 +105,11 @@ class SessionFinder:
     temp_folders: TempFolders
 
     def is_of_repository(self, transcript: Path, root: Path) -> bool:
-        folder = find_session_folder(transcript)
+        try:
+            folder = read_session_folder(transcript)
+        except OSError:
+            return True
+
         return folder is not None and Path(self.locator.locate(folder)) == root
 
     def is_temporary_session(self, transcript: Path) -> bool:
@@ -96,10 +129,6 @@ class SessionFinder:
         return scope.include_temporary or not self.is_temporary_session(transcript)
 
     def find_transcripts(self, scope: Scope) -> Iterator[Path]:
-        projects = self.config_dir.joinpath('projects')
-        if not projects.is_dir():
-            raise ArchiveMissingError(path=projects)
-
-        for transcript in sorted(projects.glob('*/*.jsonl')):
+        for transcript in list_transcripts(self.config_dir):
             if self.is_in_scope(transcript, scope):
                 yield transcript

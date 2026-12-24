@@ -12,10 +12,12 @@ from rygentic_usagetool.ingest.sources import TranscriptSource
 from rygentic_usagetool.scopes import summarize_repositories
 from rygentic_usagetool.store import create_tables
 
+from packages.usagetool.tests.fakes import lock_transcript
 from packages.usagetool.tests.records import STARTED_AT, build_session, build_source
 from packages.usagetool.tests.transcripts import build_prompt, write_transcript
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
     from pathlib import Path
 
     from rygentic_usagetool.scopes import RepositorySummary
@@ -90,7 +92,25 @@ def saved_tables() -> UsageTables:
     return create_tables([batch])
 
 
+@pytest.fixture
+def partly_locked(tmp_path: Path) -> Generator[TranscriptSource]:
+    projects = tmp_path.joinpath('projects')
+    write_changed(projects.joinpath('open', 's1.jsonl'), '/work/app', 10)
+    closed = projects.joinpath('closed', 's2.jsonl')
+    write_changed(closed, '/work/closed', 20)
+    with lock_transcript(closed, 'unenterable'):
+        yield create_source(tmp_path, CountingLocator())
+
+
 class TestSummarizeRepositories:
+    @pytest.mark.regression
+    def test_a_transcript_that_cannot_be_checked_is_left_out(
+        self, partly_locked: TranscriptSource
+    ) -> None:
+        summaries = summarize_repositories(partly_locked)
+
+        assert [summary.repository for summary in summaries] == ['/work/app']
+
     def test_live_repositories_are_listed_latest_first(self, archive: Archive) -> None:
         scratch, app = archive.summarize()
 

@@ -1,9 +1,10 @@
-"""In-memory stand-ins for the usage store and the usage sources."""
+"""In-memory stand-ins for the usage store and the usage sources, and locked transcripts."""
 
+from contextlib import contextmanager
 from copy import replace
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 import msgspec
 from rygentic_usagetool.ingest.sources import SourceItem
@@ -11,11 +12,26 @@ from rygentic_usagetool.scope import EverythingScope, SessionScope
 from rygentic_usagetool.store import create_tables
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Generator, Iterable, Iterator
 
     from rygentic_usagetool.ingest.records import FactBatch, SourceKind
     from rygentic_usagetool.scope import Scope
     from rygentic_usagetool.store import UsageTables
+
+
+type Lock = Literal['unopenable', 'unenterable']
+
+
+@contextmanager
+def lock_transcript(transcript: Path, lock: Lock) -> Generator[None]:
+    path = transcript if lock == 'unopenable' else transcript.parent
+    locked_mode = 0 if lock == 'unopenable' else 0o400
+    mode = path.stat().st_mode
+    path.chmod(locked_mode)
+    try:
+        yield
+    finally:
+        path.chmod(mode)
 
 
 def mark_without_transcript(batch: FactBatch) -> FactBatch:
@@ -81,3 +97,6 @@ class MemoryUsageSource:
             raise problem
 
         return self.batches[item.source_id]
+
+    def is_deleted(self, source_id: str) -> bool:
+        return source_id not in self.batches

@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import msgspec
@@ -10,6 +11,7 @@ from rygentic_core.errors import UnreadableFileError
 
 from rygentic_usagetool.ingest.discover import (
     SessionFinder,
+    find_status,
     find_temp_folders,
     list_subagent_transcripts,
     stamp_file,
@@ -24,7 +26,6 @@ from rygentic_usagetool.ingest.transcript import (
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
-    from pathlib import Path
     from typing import BinaryIO
 
     from rygentic_usagetool.ingest.records import FactBatch, SourceKind
@@ -53,6 +54,8 @@ class UsageSource(Protocol):
     def discover(self, scope: Scope) -> Iterator[SourceItem]: ...
 
     def read(self, item: SourceItem) -> FactBatch: ...
+
+    def is_deleted(self, source_id: str) -> bool: ...
 
 
 @contextmanager
@@ -103,6 +106,9 @@ class TranscriptSource:
         origin = create_origin(item, item.session_id or item.path.stem)
         with open_transcript(item.path) as lines:
             return reader.read_session(lines, origin)
+
+    def is_deleted(self, source_id: str) -> bool:
+        return find_status(Path(source_id)) is None
 
 
 def find_meta_path(transcript: Path) -> Path:
@@ -156,3 +162,6 @@ class SubagentSource:
         subagent = Subagent(agent_id=agent_id, meta=read_meta(item))
         with open_transcript(item.path) as lines:
             return reader.read_subagent(lines, origin, subagent)
+
+    def is_deleted(self, source_id: str) -> bool:
+        return find_status(Path(source_id)) is None

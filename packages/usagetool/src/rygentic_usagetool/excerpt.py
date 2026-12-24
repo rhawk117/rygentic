@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import msgspec
 
 from rygentic_usagetool.errors import EntryNotFoundError, SessionNotFoundError
-from rygentic_usagetool.ingest.discover import SessionFinder, list_subagent_transcripts
+from rygentic_usagetool.ingest.discover import list_subagent_transcripts, list_transcripts
 from rygentic_usagetool.ingest.rows import (
     AssistantRow,
     AttachmentRow,
@@ -19,9 +19,8 @@ from rygentic_usagetool.ingest.rows import (
     UserRow,
 )
 from rygentic_usagetool.ingest.sources import open_transcript
-from rygentic_usagetool.locate import GitRepositoryLocator
+from rygentic_usagetool.ingest.text import read_line_text
 from rygentic_usagetool.redact import redact_text
-from rygentic_usagetool.scope import SessionScope
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -54,62 +53,12 @@ class Excerpt(msgspec.Struct, frozen=True, kw_only=True):
     masked: int
 
 
-class TextBlock(msgspec.Struct, frozen=True, kw_only=True, gc=False):
-    type: str | None = None
-    text: str | None = None
-    name: str | None = None
-    input: object = None
-    content: str | tuple[TextBlock, ...] | None = None
-
-
-class TextMessage(msgspec.Struct, frozen=True, kw_only=True, gc=False):
-    content: str | tuple[TextBlock, ...] | None = None
-
-
-class TextRow(msgspec.Struct, frozen=True, kw_only=True, gc=False):
-    message: TextMessage | None = None
-
-
-TEXT_ROW_DECODER = msgspec.json.Decoder(TextRow)
-
-
 def cut_text(text: str) -> str:
     if len(text) <= TEXT_LIMIT:
         return text
 
     half = TEXT_LIMIT // 2
     return f'{text[:half]}\n[cut {len(text) - TEXT_LIMIT} characters]\n{text[-half:]}'
-
-
-def render_value(value: object) -> str:
-    return value if isinstance(value, str) else msgspec.json.encode(value).decode()
-
-
-def render_input(tool_input: object) -> str:
-    if not isinstance(tool_input, dict):
-        return render_value(tool_input)
-
-    return '\n'.join(f'{name}: {render_value(value)}' for name, value in tool_input.items())
-
-
-def render_block(block: TextBlock) -> str:
-    if block.type == 'text':
-        return block.text or ''
-
-    if block.type == 'tool_use':
-        return f'{block.name}\n{render_input(block.input)}'
-
-    if block.type == 'tool_result':
-        return render_content(block.content)
-
-    return ''
-
-
-def render_content(content: str | tuple[TextBlock, ...] | None) -> str:
-    if isinstance(content, str):
-        return content
-
-    return '\n'.join(filter(None, map(render_block, content or ())))
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -127,8 +76,7 @@ class TranscriptEntry:
         if not self.is_dialogue:
             return ''
 
-        message = TEXT_ROW_DECODER.decode(self.line).message
-        return render_content(message.content) if message else ''
+        return read_line_text(self.line)
 
 
 def create_entry(row: Row | None, line: bytes) -> TranscriptEntry | None:
@@ -190,13 +138,12 @@ class EntryWindow:
         return Excerpt(session_id=session_id, entries=excerpt_entries, masked=masked)
 
 
-def find_transcripts(config_dir: Path, session_id: str) -> list[Path]:
-    finder = SessionFinder(config_dir=config_dir, locator=GitRepositoryLocator(), temp_folders=())
-    return list(finder.find_transcripts(SessionScope(session_id=session_id)))
-
-
 def read_excerpt(config_dir: Path, reference: EntryReference, *, context: int = 3) -> Excerpt:
-    transcripts = find_transcripts(config_dir, reference.session_id)
+    transcripts = [
+        transcript
+        for transcript in list_transcripts(config_dir)
+        if transcript.stem == reference.session_id
+    ]
     if not transcripts:
         raise SessionNotFoundError(session_id=reference.session_id)
 
