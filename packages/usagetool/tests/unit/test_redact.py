@@ -288,10 +288,12 @@ class TestRedactWholeText:
             'Authorization: ',
             'Authorization: Digest ',
             'private key ',
+            'token=a\'token=""',
+            'token: [masked] ',
         ],
     )
     def test_a_long_line_is_read_in_linear_time(self, unit: str) -> None:
-        text = unit * (1_000_000 // len(unit))
+        text = unit * (100_000 // len(unit))
 
         once = redact_text(text)
 

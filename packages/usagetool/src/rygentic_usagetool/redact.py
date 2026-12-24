@@ -1,6 +1,8 @@
 """Masks likely secrets in text.
 
 Every rule reads the original text and the found spans are merged, so no rule depends on another.
+A value can hold the name of the next secret, so the search goes on inside a value. A shell word
+is read part by part, and only up to where an earlier word has read, which keeps a long line linear.
 """
 
 import re
@@ -12,6 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
 type Span = tuple[int, int]
+type Patterns = tuple[re.Pattern[str], ...]
 
 MASK = '[masked]'
 KEYWORD = r'(?:token|secret|passw(?:or)?d|passphrase|cookie|(?:api|private|access)[ _.-]?key)'
@@ -56,36 +59,47 @@ QUOTED_VALUE = r"""
       | ' (?: (?P<single> (?: [^'\\]++ | \\. )*+ ) ' | (?P<open_single> [^\n]*+ ) )
     )
 """
-SHELL_WORD = r"""
-    (?: [^\s"';&|<>\\]++
-      | " (?: [^"\\\n]++ | \\. )*+ "
-      | ' [^'\n]*+ '
-      | \\ .
-      | [;&|] (?! [\s;&|] | [A-Za-z0-9_.-]{0,64}+ = )
-    )++
-"""
-SECRET_PATTERNS = tuple(
-    re.compile(pattern, re.VERBOSE | re.IGNORECASE)
-    for pattern in (
-        rf'{NAME} {SEPARATOR} {QUOTED_VALUE}',
-        rf'{FLAG} {QUOTED_VALUE}',
-        rf'{FLAG} (?! ["\'-] ) (?P<flag> {SHELL_WORD} )',
-        rf"""{NAME} [ \t]*+ (?: := | => | = ) [ \t]*+ (?! \\? ["\'] )
-             {NOT_QUOTED_LIST} (?P<shell> {SHELL_WORD} )""",
-        rf"""{NAME} \\? ["\'] \]?+ [ \t]*+ [:=] [ \t]*+
-             (?P<json> [^\s,{{}}\[\]"\'\\] [^\s,}}\]"\'\\]*+ )""",
-        rf"""{NAME} [ \t]*+ : (?! = ) [ \t]*+
-             (?! [|>] [-+0-9]*+ [ \t]*+ \r? \n )
-             (?P<yaml> [^\s"\'\\] [^\n]*+ )""",
-        rf"""{NAME} [ \t]*+ : [ \t]*+ [|>] [-+0-9]*+ [ \t]*+ \r? \n
-             [ \t]++
-             (?P<block> \S [^\n]*+ (?: \n (?: [ \t]++ \S [^\n]*+ | [ \t]*+ (?= \n ) ) )*+ )""",
-        rf'{AUTHORIZATION} [a-z] [a-z0-9_-]*+ [ \t]++ (?P<credential> [A-Za-z0-9._~+/=-]{{8,}}+ )',
-        rf"""{AUTHORIZATION} (?: digest | aws4-hmac-sha256 ) [ \t]++
-             (?= [a-z]++ = ) (?P<parameters> [^\n]*+ )""",
-        r'\b bearer [ \t]++ (?P<bearer> [A-Za-z0-9._~+/=-]{8,}+ )',
-        r':// [^/\s:@"\']*+ : (?P<url> [^/\s"\'<>]+ ) @',
-    )
+SHELL_PART = re.compile(
+    r"""
+    [^\s"';&|<>\\=]++
+    | =
+    | " (?: [^"\\\n]++ | \\. )*+ "
+    | ' [^'\n]*+ '
+    | \\ .
+    | [;&|] (?! [\s;&|] | [A-Za-z0-9_.-]{0,64}+ = )
+    """,
+    re.VERBOSE,
+)
+
+
+def compile_named_patterns(*patterns: str) -> Patterns:
+    return tuple(re.compile(pattern, re.VERBOSE | re.IGNORECASE) for pattern in patterns)
+
+
+OVERLAPPING_PATTERNS = compile_named_patterns(
+    rf'{NAME} {SEPARATOR} {QUOTED_VALUE}',
+    rf'{FLAG} {QUOTED_VALUE}',
+    rf"""{NAME} \\? ["\'] \]?+ [ \t]*+ [:=] [ \t]*+
+         (?P<json> [^\s,{{}}\[\]"\'\\] [^\s,}}\]"\'\\]*+ )""",
+    rf'{AUTHORIZATION} [a-z] [a-z0-9_-]*+ [ \t]++ (?P<credential> [A-Za-z0-9._~+/=-]{{8,}}+ )',
+    r'\b bearer [ \t]++ (?P<bearer> [A-Za-z0-9._~+/=-]{8,}+ )',
+)
+SHELL_WORD_PATTERNS = compile_named_patterns(
+    rf'{FLAG} (?! ["\'-] ) (?P<flag>)',
+    rf"""{NAME} [ \t]*+ (?: := | => | = ) [ \t]*+ (?! \\? ["\'] )
+         {NOT_QUOTED_LIST} (?P<shell>)""",
+)
+SECRET_PATTERNS = compile_named_patterns(
+    rf"""{NAME} [ \t]*+ : (?! = ) [ \t]*+
+         (?! [|>] [-+0-9]*+ [ \t]*+ \r? \n )
+         (?! (?-i: \[masked\] ) ) (?P<yaml> [^\s"\'\\] [^\n]*+ )""",
+    rf"""{NAME} [ \t]*+ : [ \t]*+ [|>] [-+0-9]*+ [ \t]*+ \r? \n
+         [ \t]++
+         (?! (?-i: \[masked\] ) )
+         (?P<block> \S [^\n]*+ (?: \n (?: [ \t]++ \S [^\n]*+ | [ \t]*+ (?= \n ) ) )*+ )""",
+    rf"""{AUTHORIZATION} (?: digest | aws4-hmac-sha256 ) [ \t]++
+         (?= [a-z]++ = ) (?! (?-i: \[masked\] ) ) (?P<parameters> [^\n]*+ )""",
+    r':// [^/\s:@"\']*+ : (?P<url> [^/\s"\'<>]+ ) @',
 ) + tuple(
     re.compile(pattern, re.VERBOSE | re.DOTALL)
     for pattern in (
@@ -136,23 +150,52 @@ class Redaction:
     masked: int
 
 
-def find_value_span(text: str, match: re.Match[str]) -> Span | None:
-    group = match.lastgroup or 0
-    start = match.start(group)
-    end = start + len(match[group].rstrip())
+def trim_span(text: str, start: int, end: int) -> Span | None:
+    end = start + len(text[start:end].rstrip())
     if end == start or text.startswith(MASK, start):
         return None
 
     return start, end
 
 
-def find_spans(text: str, pattern: re.Pattern[str]) -> Iterator[Span]:
-    spans = (find_value_span(text, match) for match in pattern.finditer(text))
+def find_value_span(text: str, match: re.Match[str]) -> Span | None:
+    return trim_span(text, *match.span(match.lastgroup or 0))
+
+
+def find_overlapping_matches(text: str, pattern: re.Pattern[str]) -> Iterator[re.Match[str]]:
+    position = 0
+    while match := pattern.search(text, position):
+        yield match
+        position = match.start(match.lastgroup or 0)
+
+
+def find_spans(text: str, matches: Iterable[re.Match[str]]) -> Iterator[Span]:
+    spans = (find_value_span(text, match) for match in matches)
     return filter(None, spans)
 
 
+def find_word_spans(text: str, pattern: re.Pattern[str]) -> Iterator[Span]:
+    read: set[int] = set()
+    for match in pattern.finditer(text):
+        start = end = match.end()
+        if text.startswith(MASK, start):
+            continue
+
+        while end not in read and (part := SHELL_PART.match(text, end)):
+            read.add(end)
+            end = part.end()
+
+        if span := trim_span(text, start, end):
+            yield span
+
+
 def find_item_spans(text: str) -> Iterator[Span]:
-    for match in LIST_PATTERN.finditer(text):
+    read_end = 0
+    for match in find_overlapping_matches(text, LIST_PATTERN):
+        if match.start('items') <= read_end:
+            continue
+
+        read_end = match.end()
         counts_tokens = match['name'].lower().endswith('tokens')
         items = ITEM_PATTERN.finditer(text, *match.span('items'))
         kept = (item for item in items if not (counts_tokens and item.lastgroup == 'number'))
@@ -172,8 +215,11 @@ def merge_spans(spans: Iterable[Span]) -> list[Span]:
 
 
 def redact_text(text: str) -> Redaction:
-    found = chain.from_iterable(find_spans(text, pattern) for pattern in SECRET_PATTERNS)
-    spans = merge_spans(chain(found, find_item_spans(text)))
+    overlapping = (find_overlapping_matches(text, pattern) for pattern in OVERLAPPING_PATTERNS)
+    consecutive = (pattern.finditer(text) for pattern in SECRET_PATTERNS)
+    found = find_spans(text, chain.from_iterable(chain(overlapping, consecutive)))
+    words = chain.from_iterable(find_word_spans(text, pattern) for pattern in SHELL_WORD_PATTERNS)
+    spans = merge_spans(chain(found, words, find_item_spans(text)))
     kept_starts = [0, *(end for _, end in spans)]
     kept_ends = [*(start for start, _ in spans), len(text)]
     kept = (text[start:end] for start, end in zip(kept_starts, kept_ends, strict=True))
