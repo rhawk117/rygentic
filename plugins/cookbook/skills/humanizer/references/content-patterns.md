@@ -1,4 +1,4 @@
-# Content patterns (P01 to P06)
+# Content patterns (P01 to P06, P36)
 
 Patterns in what the text claims rather than how it phrases it. The detector catches the stock phrases; deciding whether a claim is puffery still needs a read of the sentence.
 
@@ -6,7 +6,9 @@ Patterns in what the text claims rather than how it phrases it. The detector cat
 
 Detector: phrases only.
 
-Words to watch: `stands/serves as`, `is a testament/reminder`, `a vital/significant/crucial/pivotal/key role/moment`, `underscores/highlights its importance/significance`, `reflects broader`, `symbolizing its ongoing/enduring/lasting`, `contributing to the`, `setting the stage for`, `marking/shaping the`, `represents/marks a shift`, `key turning point`, `evolving landscape`, `focal point`, `indelible mark`, `deeply rooted`
+Script matches: `a testament to`, `is a reminder of`, `pivotal moment`, `pivotal role`, `vital role`, `key role`, `significant role`, `highlights the importance`, `reflects broader`, `enduring legacy`, `lasting legacy`, `setting the stage for`, `marks a shift`, `marking a shift`, `represents a shift`, `key turning point`, `evolving landscape`, `focal point`, `indelible mark`, `deeply rooted`
+
+Read for: `underscores its significance`, `a vital moment`, `marking the`, `shaping the`
 
 LLM writing puffs up importance by adding statements about how arbitrary aspects represent or contribute to a broader topic.
 
@@ -22,7 +24,7 @@ After:
 
 Detector: phrases only.
 
-Words to watch: `independent coverage`, `local/regional/national media outlets`, `written by a leading expert`, `active social media presence`
+Script matches: `independent coverage`, `media outlets`, `leading expert`, `active social media presence`
 
 LLMs hit readers over the head with claims of notability, often listing sources without context.
 
@@ -40,7 +42,7 @@ If the source gives real context for one citation (what she said and where), kee
 
 Detector: yes, when the participle follows a comma.
 
-Words to watch: `highlighting/underscoring/emphasizing...`, `ensuring...`, `reflecting/symbolizing...`, `contributing to...`, `cultivating/fostering...`, `encompassing...`, `showcasing...`
+Script matches: `, highlighting`, `, underscoring`, `, emphasizing`, `, ensuring`, `, reflecting`, `, symbolizing`, `, contributing to`, `, cultivating`, `, fostering`, `, encompassing`, `, showcasing`
 
 Chatbots tack present participle phrases onto sentences to add fake depth.
 
@@ -56,7 +58,9 @@ After:
 
 Detector: phrases only.
 
-Words to watch: `boasts a`, `vibrant`, `rich` (figurative), `profound`, `enhancing its`, `showcasing`, `exemplifies`, `commitment to`, `natural beauty`, `nestled`, `in the heart of`, `groundbreaking` (figurative), `renowned`, `breathtaking`, `must-visit`, `stunning`
+Script matches: `vibrant`, `profound`, `exemplifies`, `commitment to excellence`, `rich cultural heritage`, `natural beauty`, `nestled`, `in the heart of`, `at the heart of`, `groundbreaking`, `renowned`, `breathtaking`, `must-visit`, `stunning`
+
+Read for: `rich` (figurative), `enhancing its`, `commitment to`
 
 LLMs have serious problems keeping a neutral tone, especially for cultural heritage topics.
 
@@ -72,7 +76,9 @@ After:
 
 Detector: phrases only.
 
-Words to watch: `Industry reports`, `Observers have cited`, `Experts argue`, `Some critics argue`, `several sources/publications` (when few are cited)
+Script matches: `Industry reports`, `Observers have`, `Experts argue`, `Experts believe`, `Experts say`, `critics argue`, `studies show`, `several sources`, `several publications`
+
+The last two count only when few or none are cited.
 
 Chatbots attribute opinions to vague authorities without specific sources.
 
@@ -90,7 +96,7 @@ If a real source exists, name it. Never invent one to make a sentence sound sour
 
 Detector: phrases only.
 
-Words to watch: `Despite its... faces several challenges...`, `Despite these challenges`, `Challenges and Legacy`, `Future Outlook`
+Script matches: `faces several challenges`, `Despite these challenges`, `Challenges and Legacy`, `Future Outlook`, `Future prospects`
 
 Many LLM-generated articles include a formulaic challenges section that ends on resilience.
 
@@ -100,6 +106,24 @@ Before:
 
 After:
 
-> Korattur has recurring traffic congestion and water shortages.
+> Korattur has traffic congestion and water shortages.
 
 The specifics you'd want here, like when the congestion worsened or what the city did about it, come from sources or the user, not from the rewrite.
+
+## P36. Software puffery
+
+Detector: phrases only.
+
+Script matches: `leverage`, `leverages`, `leveraging`, `seamless`, `seamlessly`, `streamline`, `streamlined`, `cutting-edge`, `game-changer`, `game-changing`
+
+Read for: `robust`, `comprehensive`, `powerful`
+
+READMEs, release posts and PR descriptions praise the software instead of saying what it does. The words under "Read for" are too common in ordinary technical prose to flag.
+
+Before:
+
+> The SDK leverages cutting-edge caching to deliver seamless queries and streamline your workflow.
+
+After:
+
+> The SDK caches queries.

@@ -4,9 +4,9 @@ Typography and Markdown habits. All six have detector rules, and all six are wea
 
 ## P14. Em dashes and en dashes: cut them
 
-Detector: yes (em dash, en dash, and a spaced double hyphen).
+Detector: yes (em dash, en dash, horizontal bar, and a double hyphen, spaced or not).
 
-The final rewrite contains no em dashes (U+2014) or en dashes (U+2013). The em dash is one of the most reliable AI tells, so treat this as a hard constraint, not a "use sparingly" preference. Replace each one, in rough order of preference: a period (start a new sentence), a comma (a tight aside), a colon (introducing an explanation), parentheses (a true aside), or restructure the sentence. Also catch spaced em dashes and double hyphens used the same way.
+The final rewrite contains no em dashes (U+2014) or en dashes (U+2013). This is a house style rule, so treat it as a hard constraint, not a "use sparingly" preference. It isn't proof of AI writing: Wikipedia's guide now lists em dashes among its historical signs (2022 to September 2026), because newer models avoid them. Replace each one, in rough order of preference: a period (start a new sentence), a comma (a tight aside), a colon (introducing an explanation), parentheses (a true aside), or restructure the sentence. Also catch spaced em dashes and double hyphens used the same way.
 
 Before:
 
@@ -28,7 +28,7 @@ The one exception: a user-provided writing sample that uses em dashes overrides 
 
 ## P15. Overuse of boldface
 
-Detector: yes (three or more bold spans on one line).
+Detector: yes (three or more bold spans in one paragraph, list item or table row).
 
 Chatbots bold phrases mechanically.
 
@@ -54,21 +54,21 @@ Before:
 
 After:
 
-> The update improves the interface, speeds up load times through optimized algorithms, and adds end-to-end encryption.
+> The update improves the interface, speeds things up with optimized algorithms, and adds end-to-end encryption.
 
 ## P17. Title case in headings
 
-Detector: yes (a capitalized minor word mid-heading, or four or more capitalized words in a row).
+Detector: yes (a capitalized minor word mid-heading, or four or more capitalized words with only minor words between them).
 
 Chatbots capitalize every main word in a heading. Proper nouns and product names are exempt; a hit on a heading like "Google Cloud Run Jobs" is a false positive.
 
 Before:
 
-> Strategic Negotiations And Global Partnerships
+> ## Strategic Negotiations And Global Partnerships
 
 After:
 
-> Strategic negotiations and global partnerships
+> ## Strategic negotiations and global partnerships
 
 ## P18. Emojis
 
