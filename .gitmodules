@@ -4,3 +4,6 @@
 [submodule "plugins/hudmaxx"]
 	path = plugins/hudmaxx
 	url = https://github.com/rhawk117/hudmaxx.git
+[submodule "plugins/python-agent-tools"]
+	path = plugins/python-agent-tools
+	url = https://github.com/rhawk117/cc-python-tools.git
