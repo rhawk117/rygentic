@@ -58,6 +58,7 @@ Plugins can run commands on your machine. Read the [security policy](SECURITY.md
 | `packages/hooktool` | The [hook checks and hook tests](packages/hooktool/README.md) |
 | `packages/ruletool` | The [rule checks and instruction audit](packages/ruletool/README.md) |
 | `packages/prosetool` | The [AI-prose detector](packages/prosetool/README.md) |
+| `packages/usagetool` | The [session usage analysis](packages/usagetool/README.md) |
 | `.claude/rules` | The Python and testing conventions |
 
 ## License

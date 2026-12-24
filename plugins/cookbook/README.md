@@ -21,6 +21,7 @@ Skills for building Claude Code skills, subagents, hooks and rules, and for clea
 
 The plugin needs [uv](https://docs.astral.sh/uv/) on PATH. The first run of a check downloads its pinned dependencies, and Python 3.15 if you don't have it.
 
+`rygentic-usagetool` also downloads polars and numpy on first use (about 230 MB installed).
 The scripts that `create-hooks` writes run with your own `python3`, version 3.12 or newer.
 
 On native Windows the commands don't run, because they are shell scripts. Use WSL. claude.ai and Cowork don't install plugins that ship commands.
@@ -33,14 +34,15 @@ On native Windows the commands don't run, because they are shell scripts. Use WS
 
 While the plugin is enabled, Claude can run these. Each README lists the options and exit codes.
 
-| Command | What it checks |
+| Command | What it works on |
 | :-- | :-- |
 | [`rygentic-skilltool`](../../packages/skilltool/README.md) | Skill directories, and which requests load a skill |
 | [`rygentic-agenttool`](../../packages/agenttool/README.md) | Subagent files |
 | [`rygentic-hooktool`](../../packages/hooktool/README.md) | Hook configuration, and hook scripts against sample payloads |
 | [`rygentic-ruletool`](../../packages/ruletool/README.md) | Rule files, and all the instruction files of a project |
 | [`rygentic-prosetool`](../../packages/prosetool/README.md) | Prose, for signs of AI writing |
+| [`rygentic-usagetool`](../../packages/usagetool/README.md) | Claude Code session metadata, which it collects into a local store and analyzes |
 
 ## Working on this plugin
 
-Every file in `bin` is a link to `scripts/run-tool.sh`, which picks the package from the name it was called by. `src` links to the packages in this repository, and Claude Code copies the linked files when it installs the plugin. A pre-commit hook regenerates `requirements.txt` from `uv.lock`.
+Every file in `bin` is a link to `scripts/run-tool.sh`, which picks the package from the name it was called by. `src` links to the packages in this repository, and Claude Code copies the linked files when it installs the plugin. Pre-commit hooks regenerate the requirements files from `uv.lock`.
