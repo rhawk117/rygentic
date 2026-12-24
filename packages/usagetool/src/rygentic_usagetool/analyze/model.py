@@ -47,6 +47,9 @@ class AnalysisOptions:
     resamples: int = 2000
     seed: int = 0
     examples_per_insight: int = 3
+    insights_per_analysis: int = 10
+    idle_minutes: int = 5
+    minimum_lift: float = 1.25
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

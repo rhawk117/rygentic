@@ -1,0 +1,54 @@
+"""Calls that failed again and again with no success of the same call in between."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+import polars as pl
+
+from rygentic_usagetool.analyze.insights import (
+    InsightRanking,
+    count_sessions,
+    describe_call,
+)
+
+if TYPE_CHECKING:
+    from rygentic_usagetool.analyze.model import AnalysisInput, AnalysisOptions, Insight
+
+CALL_KEYS = ('session_id', 'agent_id', 'tool', 'program', 'file_path')
+MEASURES = ('loops', 'calls', 'minutes')
+MILLISECONDS_PER_MINUTE = 60_000
+
+
+def find_loops(calls: pl.DataFrame, options: AnalysisOptions) -> pl.DataFrame:
+    is_success = pl.col('status') == 'ok'
+    outcomes = calls.filter(pl.col('status').is_in(['ok', 'error'])).sort('at', maintain_order=True)
+    numbered_outcomes = outcomes.with_columns(streak=is_success.cum_sum().over(CALL_KEYS))
+    errors = numbered_outcomes.filter(is_success.not_())
+    idle_ms = options.idle_minutes * MILLISECONDS_PER_MINUTE
+    waits_ms = pl.col('at').diff().dt.total_milliseconds().clip(upper_bound=idle_ms)
+    last_call_ms = pl.col('duration_ms').last().fill_null(0)
+    streaks = errors.group_by(*CALL_KEYS, 'streak', maintain_order=True).agg(
+        calls=pl.len(),
+        at=pl.col('at').first(),
+        spent_ms=waits_ms.sum() + last_call_ms,
+        entry_uuid=pl.col('entry_uuid').drop_nulls().first(),
+    )
+    return streaks.filter(pl.col('calls') >= options.loop_length).with_columns(
+        subject=describe_call()
+    )
+
+
+@dataclass(slots=True, kw_only=True, frozen=True)
+class FailureLoops:
+    name: str = 'failure_loops'
+
+    def analyze(self, data: AnalysisInput) -> list[Insight]:
+        loops = find_loops(data.current.calls, data.options)
+        findings = loops.group_by('subject').agg(
+            count_sessions(),
+            loops=pl.len(),
+            calls=pl.col('calls').sum(),
+            minutes=pl.col('spent_ms').sum() / MILLISECONDS_PER_MINUTE,
+        )
+        ranking = InsightRanking(analysis=self.name, measures=MEASURES, options=data.options)
+        return ranking.build_insights(ranking.attach_examples(findings, loops, ['subject']))
