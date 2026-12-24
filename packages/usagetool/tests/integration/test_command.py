@@ -1,0 +1,154 @@
+import json
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from rygentic_usagetool.main import main
+
+from packages.usagetool.tests.transcripts import (
+    build_prompt,
+    build_reply,
+    build_tool_result,
+    build_tool_use,
+    write_transcript,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from _pytest.mark import ParameterSet
+
+SCOPE = ('--all', '--since', '2026-03-01', '--until', '2026-03-03')
+
+
+@dataclass(slots=True, kw_only=True, frozen=True)
+class CannotRun:
+    name: str
+    argv: tuple[str, ...]
+    problem: str
+    marks: tuple[pytest.MarkDecorator, ...] = ()
+
+    @property
+    def param(self) -> ParameterSet:
+        return pytest.param(self, id=self.name, marks=self.marks)
+
+
+def cannot_run_cases() -> pytest.MarkDecorator:
+    cases = (
+        CannotRun(name='report-before-collect', argv=('report', *SCOPE), problem='run collect'),
+        CannotRun(
+            name='aggregate-before-collect',
+            argv=('aggregate', *SCOPE, '--metric', 'calls'),
+            problem='run collect',
+        ),
+        CannotRun(
+            name='rejected-query', argv=('query', 'select * from nowhere'), problem='rejected'
+        ),
+    )
+    return pytest.mark.parametrize('cannot_run', [case.param for case in cases])
+
+
+@dataclass(slots=True, kw_only=True, frozen=True)
+class UsageCli:
+    config_dir: Path
+    store: Path
+    capsys: pytest.CaptureFixture[str]
+
+    def run(self, *argv: str) -> tuple[int, str, str]:
+        exit_code = main(argv, {'CLAUDE_CONFIG_DIR': str(self.config_dir)})
+        captured = self.capsys.readouterr()
+        return exit_code, captured.out, captured.err
+
+    def run_with_store(self, command: str, *argv: str) -> tuple[int, str, str]:
+        return self.run(command, '--store', str(self.store), *argv)
+
+    def read_document(self, command: str, *argv: str) -> Any:
+        exit_code, output, problem = self.run_with_store(command, *argv)
+        assert (exit_code, problem) == (0, '')
+        return json.loads(output)
+
+
+@pytest.fixture
+def usage_cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> UsageCli:
+    config_dir = tmp_path.joinpath('config')
+    write_transcript(
+        config_dir.joinpath('projects', 'app', 's1.jsonl'),
+        build_prompt('p1'),
+        build_tool_use('Bash', {'command': 'git status'}),
+        build_tool_result(),
+        build_reply('m2', seconds=3),
+    )
+    return UsageCli(config_dir=config_dir, store=tmp_path.joinpath('store'), capsys=capsys)
+
+
+class TestCommands:
+    def test_the_repositories_are_listed(self, usage_cli: UsageCli) -> None:
+        exit_code, output, _ = usage_cli.run('scopes')
+
+        assert exit_code == 0
+        assert [found['repository'] for found in json.loads(output)] == ['/work/app']
+
+    def test_what_is_collected_can_be_aggregated(self, usage_cli: UsageCli) -> None:
+        collected = usage_cli.read_document('collect', *SCOPE)
+
+        rows = usage_cli.read_document(
+            'aggregate', *SCOPE, '--metric', 'calls', '--by', 'program', '--where', 'tool=Bash'
+        )
+
+        assert collected['sources'][0]['added'] == 1
+        assert rows == [{'program': 'git', 'calls': 1}]
+
+    def test_times_are_in_utc(self, usage_cli: UsageCli) -> None:
+        usage_cli.read_document('collect', *SCOPE)
+
+        report = usage_cli.read_document('report', *SCOPE)
+        rows = usage_cli.read_document('query', 'select started_at from sessions')
+
+        assert report['coverage']['first_at'] == '2026-03-02T12:00:00Z'
+        assert rows == [{'started_at': '2026-03-02T12:00:00Z'}]
+
+    def test_an_excerpt_shows_the_entry(self, usage_cli: UsageCli) -> None:
+        exit_code, output, _ = usage_cli.run('excerpt', '--session', 's1', '--entry', 'user-0')
+
+        assert exit_code == 0
+        assert json.loads(output)['entries'][0]['is_target'] is True
+
+    def test_collect_reads_the_previous_period(self, usage_cli: UsageCli) -> None:
+        collected = usage_cli.read_document(
+            'collect', '--all', '--since', '2026-03-03', '--until', '2026-03-04'
+        )
+
+        assert collected['sources'][0]['added'] == 1
+
+    def test_an_unreadable_source_exits_one(self, usage_cli: UsageCli) -> None:
+        subagents = usage_cli.config_dir.joinpath('projects', 'app', 's1', 'subagents')
+        write_transcript(subagents.joinpath('agent-a1.jsonl'), build_prompt('p1'))
+        subagents.joinpath('agent-a1.meta.json').write_text('{', encoding='utf-8')
+
+        exit_code, output, _ = usage_cli.run_with_store('collect', *SCOPE)
+
+        assert exit_code == 1
+        assert len(json.loads(output)['unreadable']) == 1
+
+
+class TestCannotRun:
+    @cannot_run_cases()
+    def test_a_problem_is_one_line_and_exits_two(
+        self, usage_cli: UsageCli, cannot_run: CannotRun
+    ) -> None:
+        exit_code, output, error = usage_cli.run_with_store(*cannot_run.argv)
+
+        assert (exit_code, output) == (2, '')
+        assert error.startswith('error: ')
+        assert cannot_run.problem in error
+        assert error.count('\n') == 1
+
+    def test_cost_cannot_be_split_by_tool(self, usage_cli: UsageCli) -> None:
+        usage_cli.read_document('collect', *SCOPE)
+
+        exit_code, _, error = usage_cli.run_with_store(
+            'aggregate', *SCOPE, '--metric', 'cost_usd', '--by', 'tool'
+        )
+
+        assert exit_code == 2
+        assert 'no dimension tool' in error
