@@ -10,7 +10,7 @@
 [![Marketplace version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Frhawk117%2Frygentic%2Fmain%2F.claude-plugin%2Fmarketplace.json&query=%24.version&prefix=v&label=version&color=D97757)](.claude-plugin/marketplace.json)
 [![Plugins](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Frhawk117%2Frygentic%2Fmain%2F.claude-plugin%2Fmarketplace.json&query=%24.plugins.length&label=plugins&color=6E56CF)](#plugins)
 
-[![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![ty](https://img.shields.io/badge/types-ty-261230)](https://github.com/astral-sh/ty)
@@ -27,7 +27,7 @@ A [Claude Code](https://code.claude.com/docs) plugin marketplace for AI-enabled 
 | Plugin | What it does |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | [`terraform-harness`](https://github.com/rhawk117/cc-terraform-harness#readme) | Works on Terraform and IaC repositories: an MCP server, subagents, skills, terraform-ls, and hooks that format and check `.tf` files |
-| [`cookbook`](plugins/cookbook/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run |
+| [`cookbook`](plugins/cookbook/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, cleaning up prompts and prose, and finding what goes wrong in your past sessions, with the command-line checks they run |
 | [`hudmaxx`](https://github.com/rhawk117/hudmaxx#readme) | A heads-up display mod: a status line, usage gauges, a tools box, reply cards and agent rows, with warnings about context, cache, loop and usage pace problems |
 | [`python-agent-tools`](https://github.com/rhawk117/cc-python-tools#readme) | Works on Python projects managed by uv: skills that design, write, review, test and upgrade code through small worker agents, MCP servers for standard library docs and code facts, and hooks that ask before risky edits |
 
@@ -53,12 +53,12 @@ Plugins can run commands on your machine. Read the [security policy](SECURITY.md
 | `.claude-plugin/marketplace.json` | The marketplace manifest. Its version always matches `pyproject.toml` |
 | `plugins` | One directory per plugin. Plugins with their own repository are git submodules |
 | `packages/core` | The [validation pieces](packages/core/README.md) the other packages share |
-| `packages/hooks` | The [Claude Code hooks](packages/hooks/README.md) used while working on this repository |
 | `packages/skilltool` | The [skill checks and trigger tuning](packages/skilltool/README.md) |
 | `packages/agenttool` | The [subagent checks](packages/agenttool/README.md) |
 | `packages/hooktool` | The [hook checks and hook tests](packages/hooktool/README.md) |
 | `packages/ruletool` | The [rule checks and instruction audit](packages/ruletool/README.md) |
 | `packages/prosetool` | The [AI-prose detector](packages/prosetool/README.md) |
+| `packages/usagetool` | The [session usage analysis](packages/usagetool/README.md) |
 | `.claude/rules` | The Python and testing conventions |
 
 ## License

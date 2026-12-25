@@ -10,5 +10,7 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 module=$(printf '%s' "$tool" | tr '-' '_')
 PYTHONPATH="$root/src"
 export PYTHONPATH
-exec uv tool run --python '>=3.14' --with-requirements "$root/requirements.txt" \
+requirements="$root/requirements-$tool.txt"
+[ -f "$requirements" ] || requirements="$root/requirements.txt"
+exec uv tool run --python '>=3.15' --with-requirements "$requirements" \
   python -P -m "$module.main" "$@"

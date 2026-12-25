@@ -87,9 +87,4 @@ def check_location(where: str, script: ScriptLocation) -> list[Finding]:
 def check_scripts(where: str, hook: CommandHook, hooks_file: HooksFile) -> list[Finding]:
     references = script_references(hook)
     located = (locate_script(reference, hooks_file) for reference in references)
-    return [
-        finding
-        for script in located
-        if script is not None
-        for finding in check_location(where, script)
-    ]
+    return [*check_location(where, script) for script in located if script is not None]

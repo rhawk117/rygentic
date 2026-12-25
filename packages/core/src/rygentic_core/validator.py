@@ -3,7 +3,6 @@
 import asyncio
 import shutil
 from dataclasses import dataclass
-from itertools import chain
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 import msgspec
@@ -62,7 +61,7 @@ def parse_report(output: str | bytes, *, include_manifest: bool = True) -> list[
     if include_manifest and report.manifest:
         sections = (report.manifest, *sections)
 
-    return list(chain.from_iterable(section.findings for section in sections))
+    return [*section.findings for section in sections]
 
 
 async def start_validation(executable: str, target: Path) -> asyncio.subprocess.Process:

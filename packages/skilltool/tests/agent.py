@@ -12,7 +12,7 @@ type JudgeAnswer = dict[str, list[str]]
 
 
 def union_of_words(texts: tuple[str, ...]) -> frozenset[str]:
-    return frozenset(word for text in texts for word in words(text))
+    return frozenset(*words(text) for text in texts)
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

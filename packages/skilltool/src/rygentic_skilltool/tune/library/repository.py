@@ -83,7 +83,7 @@ class PlannedWrite:
 @dataclass(slots=True, kw_only=True, frozen=True)
 class FileSkillRepository:
     def discover(self, locations: Sequence[Path]) -> tuple[Skill, ...]:
-        paths = [path for location in locations for path in skill_paths_at(location)]
+        paths = [*skill_paths_at(location) for location in locations]
         skills = tuple(map(read_skill, paths))
         duplicate = find_duplicate([skill.name for skill in skills])
         if duplicate is not None:

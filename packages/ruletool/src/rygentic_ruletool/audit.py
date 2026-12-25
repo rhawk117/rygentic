@@ -84,7 +84,7 @@ def list_loaded_paths(entry: InstructionFile) -> set[Path]:
     loaded: set[Path] = {entry.path.resolve()}
     latest: set[Path] = {entry.path}
     for _ in range(MAX_IMPORT_HOPS):
-        latest = set(chain.from_iterable(map(list_imported_paths, latest))) - loaded
+        latest = {*list_imported_paths(path) for path in latest} - loaded
         loaded.update(latest)
 
     return loaded
@@ -95,7 +95,7 @@ def find_unread_agents_files(files: Sequence[InstructionFile]) -> list[Instructi
     if not claude_files:
         return []
 
-    loaded = set(chain.from_iterable(map(list_loaded_paths, claude_files)))
+    loaded = {*list_loaded_paths(entry) for entry in claude_files}
     return [
         entry
         for entry in files

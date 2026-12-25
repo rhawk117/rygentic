@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "rhawk117", email = "134738730+rhawk117@users.noreply.github.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "msgspec>=0.23.0",
     "pyyaml>=6",

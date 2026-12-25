@@ -9,6 +9,8 @@ def usage_error_cases() -> pytest.MarkDecorator:
             pytest.param((), id='no-command'),
             pytest.param(('scan', '--fail-over', '-1'), id='negative-limit'),
             pytest.param(('scan', '--cluster-threshold', 'x'), id='threshold-that-is-no-number'),
+            pytest.param(('scan', '--forbid', 'P99'), id='rule-that-does-not-exist'),
+            pytest.param(('compare', 'one.md'), id='comparison-without-a-rewrite'),
         ],
     )
 
@@ -23,6 +25,7 @@ class TestUsage:
         assert 'PATH' in output
         assert '--cluster-threshold' in output
         assert '--fail-over' in output
+        assert '--forbid' in output
 
     @usage_error_cases()
     def test_a_wrong_command_prints_usage_and_exits_two(

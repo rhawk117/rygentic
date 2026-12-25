@@ -50,9 +50,14 @@ def body_problem_cases() -> pytest.MarkDecorator:
         body='# Demo\n\nSee [notes](../notes.md).\n',
         message='reference escapes the skill directory: ../notes.md',
     )
-    return pytest.mark.parametrize(
-        'problem', [empty.param, too_long.param, missing_file.param, escaping.param]
+    missing_behind_variable = BodyProblem(
+        name='missing-file-behind-the-skill-variable',
+        body='# Demo\n\nRun ${CLAUDE_SKILL_DIR}/scripts/missing.py first.\n',
+        message='body references scripts/missing.py but it does not exist',
+        marks=(pytest.mark.regression,),
     )
+    problems = (empty, too_long, missing_file, missing_behind_variable, escaping)
+    return pytest.mark.parametrize('problem', [problem.param for problem in problems])
 
 
 @pytest.fixture
@@ -95,6 +100,16 @@ def referenced_files_skill(skill_root: SkillRoot) -> Path:
     skill_dir.joinpath('references', 'extra.md').write_text('x', encoding='utf-8')
     skill_dir.joinpath('scripts').mkdir()
     skill_dir.joinpath('scripts', 'run.py').write_text('x', encoding='utf-8')
+    return skill_dir
+
+
+@pytest.fixture
+def variable_reference_skill(skill_root: SkillRoot) -> Path:
+    skill_dir = skill_root.write(
+        body='# Demo\n\nRead ${CLAUDE_SKILL_DIR}/references/extra.md first.\n'
+    )
+    skill_dir.joinpath('references').mkdir()
+    skill_dir.joinpath('references', 'extra.md').write_text('x', encoding='utf-8')
     return skill_dir
 
 
@@ -150,6 +165,14 @@ class TestCheckSkill:
         self, referenced_files_skill: Path
     ) -> None:
         assert check_skill(referenced_files_skill) == []
+
+
+class TestSkillVariable:
+    @pytest.mark.regression
+    def test_a_resource_behind_the_skill_variable_is_referenced(
+        self, variable_reference_skill: Path
+    ) -> None:
+        assert check_skill(variable_reference_skill) == []
 
 
 class TestInvalidYaml:

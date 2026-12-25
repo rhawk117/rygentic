@@ -21,7 +21,7 @@ class TestPlanRecords:
 
         records = setup.plan_records(1, ids)
 
-        planned = [request_id for record in records for request_id in record.request_ids]
+        planned = [*record.request_ids for record in records]
         assert sorted(planned) == sorted(ids)
         assert all(len(record.request_ids) <= batch_size for record in records)
 

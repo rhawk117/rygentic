@@ -16,9 +16,9 @@ PROJECT_ROOT = '${CLAUDE_PROJECT_DIR}/'
 
 class TestExampleHooks:
     def list_scripts(self, text: str) -> dict[str, str]:
-        groups = [group for groups in json.loads(text)['hooks'].values() for group in groups]
-        handlers = [handler for group in groups for handler in group['hooks']]
-        arguments = [argument for handler in handlers for argument in handler['args']]
+        groups = [*groups for groups in json.loads(text)['hooks'].values()]
+        handlers = [*group['hooks'] for group in groups]
+        arguments = [*handler['args'] for handler in handlers]
         return {argument.removeprefix(PROJECT_ROOT): '' for argument in arguments}
 
     def test_the_example_passes_strict_validation(

@@ -28,10 +28,16 @@ class ScanCli:
     root: Path
     capsys: pytest.CaptureFixture[str]
 
-    def scan(self, *argv: str, stdin: str = '') -> tuple[int, str, str]:
-        exit_code = main(('scan', *argv), io.BytesIO(stdin.encode()))
+    def run(self, *argv: str, stdin: str) -> tuple[int, str, str]:
+        exit_code = main(argv, io.BytesIO(stdin.encode()))
         captured = self.capsys.readouterr()
         return exit_code, captured.out, captured.err
+
+    def scan(self, *argv: str, stdin: str = '') -> tuple[int, str, str]:
+        return self.run('scan', *argv, stdin=stdin)
+
+    def compare(self, *argv: str, stdin: str = '') -> tuple[int, str, str]:
+        return self.run('compare', *argv, stdin=stdin)
 
     def locate(self, name: str) -> str:
         return str(self.root.joinpath(name))
@@ -70,6 +76,39 @@ class TestReport:
 
         assert without_path == scan_cli.scan('-', stdin=CLUSTER)
         assert json.loads(without_path[1])['documents'][0]['source'] == '<stdin>'
+
+
+class TestForbiddenRules:
+    def test_a_hit_of_a_forbidden_rule_fails_without_a_cluster(self, scan_cli: ScanCli) -> None:
+        assert scan_cli.scan('--forbid', 'P04', stdin='A vibrant town.\n')[0] == 1
+        assert (
+            scan_cli.scan('--forbid', 'p14', '--forbid', 'P04', stdin='A vibrant town.\n')[0] == 1
+        )
+
+    def test_a_forbidden_rule_without_a_hit_passes(self, scan_cli: ScanCli) -> None:
+        assert scan_cli.scan('--forbid', 'P14', stdin=CLUSTER)[0] == 0
+
+
+class TestCompare:
+    def test_a_rewrite_on_stdin_is_compared_with_its_source(self, scan_cli: ScanCli) -> None:
+        source = scan_cli.locate('one.md')
+
+        exit_code, output, problem = scan_cli.compare(source, '-', stdin='A line of 40 gates.\n')
+
+        report = json.loads(output)
+        assert (exit_code, problem) == (1, '')
+        assert (report['before'], report['after']) == (source, '<stdin>')
+        assert report['added'] == [{'kind': 'number', 'value': '40', 'line': 1}]
+        assert report['dropped'] == []
+
+    def test_a_faithful_rewrite_exits_zero(self, scan_cli: ScanCli) -> None:
+        assert scan_cli.compare(scan_cli.locate('one.md'), '-', stdin='A gate.\n')[0] == 0
+
+    def test_two_documents_from_stdin_exit_two(self, scan_cli: ScanCli) -> None:
+        exit_code, output, problem = scan_cli.compare('-', '-', stdin=CLUSTER)
+
+        assert (exit_code, output) == (2, '')
+        assert 'stdin' in problem
 
 
 class TestExitCode:

@@ -1,12 +1,12 @@
 [project]
 name = "rygentic"
-version = "0.4.0"
+version = "0.4.1"
 description = "My personal claude code plugin marketplace"
 readme = "README.md"
 authors = [
     { name = "rhawk117", email = "134738730+rhawk117@users.noreply.github.com" },
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = []
 
 [dependency-groups]
