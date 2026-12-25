@@ -15,7 +15,7 @@
     {
       "name": "cookbook",
       "source": "./plugins/cookbook",
-      "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run.",
+      "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, cleaning up prompts and prose, and finding what goes wrong in your past sessions, with the command-line checks they run.",
       "category": "development"
     },
     {

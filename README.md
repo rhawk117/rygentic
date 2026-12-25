@@ -27,7 +27,7 @@ A [Claude Code](https://code.claude.com/docs) plugin marketplace for AI-enabled 
 | Plugin | What it does |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | [`terraform-harness`](https://github.com/rhawk117/cc-terraform-harness#readme) | Works on Terraform and IaC repositories: an MCP server, subagents, skills, terraform-ls, and hooks that format and check `.tf` files |
-| [`cookbook`](plugins/cookbook/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run |
+| [`cookbook`](plugins/cookbook/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, cleaning up prompts and prose, and finding what goes wrong in your past sessions, with the command-line checks they run |
 | [`hudmaxx`](https://github.com/rhawk117/hudmaxx#readme) | A heads-up display mod: a status line, usage gauges, a tools box, reply cards and agent rows, with warnings about context, cache, loop and usage pace problems |
 | [`python-agent-tools`](https://github.com/rhawk117/cc-python-tools#readme) | Works on Python projects managed by uv: skills that design, write, review, test and upgrade code through small worker agents, MCP servers for standard library docs and code facts, and hooks that ask before risky edits |
 
