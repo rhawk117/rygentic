@@ -13,7 +13,7 @@ from rygentic_usagetool.analyze.context import ContextPressure
 from rygentic_usagetool.analyze.correlations import Correlations
 from rygentic_usagetool.analyze.delegation import Delegation
 from rygentic_usagetool.analyze.failures import FailureLoops
-from rygentic_usagetool.analyze.hooks import HookOverhead
+from rygentic_usagetool.analyze.hooks import HookBlocks, HookOverhead
 from rygentic_usagetool.analyze.model import AnalysisInput, AnalysisOptions, Coverage, Report
 from rygentic_usagetool.analyze.outliers import Outliers
 from rygentic_usagetool.analyze.permissions import PermissionFriction
@@ -35,6 +35,7 @@ def create_analyses() -> tuple[Analysis, ...]:
         ContextPressure(),
         Delegation(),
         HookOverhead(),
+        HookBlocks(),
         PermissionFriction(),
         Outliers(),
         Correlations(),

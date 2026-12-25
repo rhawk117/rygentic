@@ -12,6 +12,7 @@ from rygentic_usagetool.ingest.rows import RowReader
 from rygentic_usagetool.redact import MASK
 
 from packages.usagetool.tests.transcripts import (
+    build_hook,
     build_prompt,
     build_reply,
     build_system,
@@ -50,6 +51,17 @@ def config_dir(tmp_path: Path) -> Path:
     write_transcript(
         project.joinpath('s1', 'subagents', 'agent-g1.jsonl'),
         build_prompt('p1', 'inside the agent', seconds=20),
+    )
+    write_transcript(
+        project.joinpath('s1', 'subagents', 'agent-g2.jsonl'),
+        build_prompt('p1', seconds=30),
+        build_hook('hook_success', seconds=31),
+        build_hook(
+            'hook_blocking_error',
+            seconds=32,
+            blockingError={'blockingError': f'no {SECRET} here', 'command': 'guard.sh'},
+        ),
+        build_hook('hook_blocking_error', seconds=33, blockingError='plain reason'),
     )
     return tmp_path
 
@@ -104,6 +116,14 @@ class TestReadExcerpt:
         (entry,) = read_around(config_dir, 'user-9', 0).entries
 
         assert entry.text == 'first\nsecond'
+
+    def test_only_a_hook_that_blocked_is_shown_with_its_masked_reason(
+        self, config_dir: Path
+    ) -> None:
+        _, first, second = read_around(config_dir, 'user-30', 2).entries
+
+        assert (first.role, first.text) == ('hook', f'PreToolUse:Bash\nno {MASK} here')
+        assert (second.role, second.text) == ('hook', 'PreToolUse:Bash\nplain reason')
 
     def test_an_entry_of_a_subagent_is_found(self, config_dir: Path) -> None:
         excerpt = read_around(config_dir, 'user-20')

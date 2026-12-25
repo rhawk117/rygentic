@@ -31,7 +31,8 @@ if TYPE_CHECKING:
 
 TEXT_LIMIT = 2000
 EXCERPT_CONTEXT = 3
-DIALOGUE_ROLES = frozenset({'user', 'assistant'})
+BLOCKING_TYPE = 'hook_blocking_error'
+DIALOGUE_ROLES = frozenset({'user', 'assistant', 'hook'})
 ROLES: frozendict[type, str] = frozendict({
     UserRow: 'user',
     AssistantRow: 'assistant',
@@ -80,6 +81,13 @@ class TranscriptEntry:
         return read_line_text(self.line)
 
 
+def name_role(row: Row) -> str:
+    if isinstance(row, AttachmentRow) and row.attachment and row.attachment.type == BLOCKING_TYPE:
+        return 'hook'
+
+    return ROLES[type(row)]
+
+
 def create_entry(row: Row | None, line: bytes) -> TranscriptEntry | None:
     if not isinstance(row, UserRow | AssistantRow | SystemRow | AttachmentRow):
         return None
@@ -87,7 +95,7 @@ def create_entry(row: Row | None, line: bytes) -> TranscriptEntry | None:
     if row.uuid is None or row.timestamp is None:
         return None
 
-    return TranscriptEntry(uuid=row.uuid, at=row.timestamp, role=ROLES[type(row)], line=line)
+    return TranscriptEntry(uuid=row.uuid, at=row.timestamp, role=name_role(row), line=line)
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

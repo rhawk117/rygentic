@@ -15,8 +15,18 @@ class TextMessage(msgspec.Struct, frozen=True, kw_only=True, gc=False):
     content: str | tuple[TextBlock, ...] | None = None
 
 
+class BlockingError(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
+    blocking_error: str | None = None
+
+
+class TextAttachment(msgspec.Struct, frozen=True, kw_only=True, gc=False, rename='camel'):
+    hook_name: str | None = None
+    blocking_error: BlockingError | str | None = None
+
+
 class TextRow(msgspec.Struct, frozen=True, kw_only=True, gc=False):
     message: TextMessage | None = None
+    attachment: TextAttachment | None = None
 
 
 TEXT_ROW_DECODER = msgspec.json.Decoder(TextRow)
@@ -53,6 +63,15 @@ def render_content(content: str | tuple[TextBlock, ...] | None) -> str:
     return '\n'.join(filter(None, map(render_block, content or ())))
 
 
+def render_block_reason(attachment: TextAttachment) -> str:
+    error = attachment.blocking_error
+    reason = error.blocking_error if isinstance(error, BlockingError) else error
+    return '\n'.join(filter(None, (attachment.hook_name, reason)))
+
+
 def read_line_text(line: bytes) -> str:
-    message = TEXT_ROW_DECODER.decode(line).message
-    return render_content(message.content) if message else ''
+    row = TEXT_ROW_DECODER.decode(line)
+    if row.attachment:
+        return render_block_reason(row.attachment)
+
+    return render_content(row.message.content) if row.message else ''
