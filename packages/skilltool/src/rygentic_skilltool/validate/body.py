@@ -16,7 +16,7 @@ LINE_BUDGET = 500
 RESOURCE_DIRS = ('scripts', 'references', 'assets')
 MARKDOWN_LINK = re.compile(r'!?\[[^\]\n]*\]\(([^\n)]+)\)')
 RESOURCE_REFERENCE = re.compile(
-    r'(?<![A-Za-z0-9_./-])'
+    r'(?:(?<![A-Za-z0-9_./-])|(?<=\$\{CLAUDE_SKILL_DIR\}/))'
     r'((?:\./)?(?:scripts|references|assets)/'
     r'[^\s`<>"\'()\]\[{}]+)'
 )

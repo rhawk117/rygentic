@@ -85,6 +85,20 @@ repos:
         groups: [python, format]
         priority: 11
 
+      - id: uv-export
+        name: cookbook usagetool requirements
+        args:
+          - --quiet
+          - --frozen
+          - --package=rygentic-usagetool
+          - --no-dev
+          - --no-emit-workspace
+          - --no-header
+          - --output-file=plugins/cookbook/requirements-rygentic-usagetool.txt
+        files: ^(uv\.lock|plugins/cookbook/requirements-rygentic-usagetool\.txt)$
+        groups: [python, format]
+        priority: 11
+
   - repo: local
     hooks:
       - id: ruff-fix

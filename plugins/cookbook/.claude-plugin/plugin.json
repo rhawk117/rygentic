@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cookbook",
   "displayName": "cookbook",
-  "version": "0.7.0",
-  "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, and cleaning up prompts and prose, with the command-line checks they run. Needs uv on PATH.",
+  "version": "0.8.0",
+  "description": "Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, cleaning up prompts and prose, and finding what goes wrong in your past sessions, with the command-line checks they run. Needs uv on PATH.",
   "author": {
     "name": "rhawk117"
   },
@@ -16,6 +16,8 @@
     "rules",
     "prompts",
     "writing",
+    "retrospective",
+    "usage",
     "plugin-authoring"
   ]
 }
