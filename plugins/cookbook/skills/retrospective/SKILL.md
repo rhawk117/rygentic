@@ -101,6 +101,8 @@ rygentic-usagetool excerpt --session ID --entry UUID --context 4
 
 `excerpt` reads the transcript itself, so it takes no `--store`. Look for the error text, for what Claude tried next, and for what finally solved it. That is often a later message from the user, so raise `--context` until you see how it ended.
 
+Stop when the three costliest findings have a cause, or one or two excerpts each didn't show one. Name smaller findings in one line, straight from the report. Don't read the end of every session of a finding, and don't query again for a number the report already gave: each extra call re-reads the whole conversation, and it rarely changes a fix.
+
 Then look at what the setup already says about it: `CLAUDE.md`, `.claude/rules/`, the settings, the hooks. A rule that exists and isn't followed needs another fix than one that is missing.
 
 ## 5. Choose the fixes
