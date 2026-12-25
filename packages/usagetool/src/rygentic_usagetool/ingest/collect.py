@@ -142,7 +142,11 @@ class CollectUsage:
             raise SessionNotFoundError(session_id=scope.session_id)
 
         plan = plan_ingest(found, saved, parser_version=PARSER_VERSION)
-        outcomes = tuple(map(self.read_item, chain(plan.added, plan.changed)))
+        unread = (*plan.added, *plan.changed)
+        if unread:
+            self.store.prepare()
+
+        outcomes = tuple(map(self.read_item, unread))
         deleted_records = filter(self.is_deleted, plan.left_out)
         run = CollectRun(
             plan=plan,

@@ -55,6 +55,11 @@ def mark_transcript(batch: FactBatch, *, has_transcript: bool) -> FactBatch:
 @dataclass(slots=True, kw_only=True, frozen=True)
 class MemoryUsageStore:
     batches: dict[str, FactBatch] = field(default_factory=dict)
+    problem: Exception | None = None
+
+    def prepare(self) -> None:
+        if self.problem:
+            raise self.problem
 
     def load(self) -> UsageTables:
         return create_tables(self.batches.values())

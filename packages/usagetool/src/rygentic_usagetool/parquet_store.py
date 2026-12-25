@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from copy import replace
 from dataclasses import dataclass, fields
 from itertools import chain, repeat
+from tempfile import TemporaryFile
 from typing import TYPE_CHECKING
 
 import msgspec
@@ -156,6 +157,10 @@ class ParquetUsageStore:
         with translate_store_errors(self.root):
             saved = self.find_current_generation().read_tables()
             return create_loaded_tables(saved)
+
+    def prepare(self) -> None:
+        with self.lock_current_generation(), TemporaryFile(dir=self.root) as probe:
+            probe.write(b'probe')
 
     def replace(
         self,

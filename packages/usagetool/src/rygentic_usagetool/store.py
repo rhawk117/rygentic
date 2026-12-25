@@ -146,6 +146,8 @@ def keep_one_row_per_id(tables: UsageTables) -> UsageTables:
 class UsageStore(Protocol):
     def load(self) -> UsageTables: ...
 
+    def prepare(self) -> None: ...
+
     def replace(
         self,
         batches: Iterable[FactBatch],

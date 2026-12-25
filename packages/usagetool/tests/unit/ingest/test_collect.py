@@ -1,11 +1,12 @@
 from copy import replace
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 
 import msgspec
 import pytest
 from rygentic_core.errors import CannotCheckError
-from rygentic_usagetool.errors import SessionNotFoundError
+from rygentic_usagetool.errors import SessionNotFoundError, StoreUnavailableError
 from rygentic_usagetool.ingest.collect import CollectUsage, SourceSummary, UnreadableSource
 from rygentic_usagetool.scope import EverythingScope, Period, SessionScope
 
@@ -35,10 +36,8 @@ class CollectHarness:
     collect_usage: CollectUsage
 
 
-@pytest.fixture
-def harness() -> CollectHarness:
+def create_harness(store: MemoryUsageStore) -> CollectHarness:
     source = MemoryUsageSource().add(build_batch('s1'), build_batch('s2'))
-    store = MemoryUsageStore()
     return CollectHarness(
         source=source,
         store=store,
@@ -47,10 +46,32 @@ def harness() -> CollectHarness:
 
 
 @pytest.fixture
+def harness() -> CollectHarness:
+    return create_harness(MemoryUsageStore())
+
+
+@pytest.fixture
+def unwritable_harness() -> CollectHarness:
+    problem = StoreUnavailableError(path=Path('store'), reason='read-only')
+    return create_harness(MemoryUsageStore(problem=problem))
+
+
+@pytest.fixture
 def collected(harness: CollectHarness) -> CollectHarness:
     harness.collect_usage.execute(EVERYTHING)
     harness.source.reads.clear()
     return harness
+
+
+class TestUnwritableStore:
+    @pytest.mark.regression
+    def test_nothing_is_read_for_a_store_that_cannot_be_written(
+        self, unwritable_harness: CollectHarness
+    ) -> None:
+        with pytest.raises(StoreUnavailableError):
+            unwritable_harness.collect_usage.execute(EVERYTHING)
+
+        assert unwritable_harness.source.reads == []
 
 
 class TestExecute:

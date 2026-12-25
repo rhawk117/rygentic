@@ -25,7 +25,7 @@ from packages.usagetool.tests.records import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
 
     from rygentic_usagetool.ingest.records import FactBatch
     from rygentic_usagetool.store import UsageStore, UsageTables
@@ -68,6 +68,13 @@ def store(store_root: Path) -> UsageStore:
 def filled_store(store: UsageStore) -> UsageStore:
     store.replace((build_batch('s1'), build_batch('s2')))
     return store
+
+
+@pytest.fixture
+def read_only_store(filled_store: UsageStore, store_root: Path) -> Generator[UsageStore]:
+    store_root.chmod(0o500)
+    yield filled_store
+    store_root.chmod(0o700)
 
 
 def write_calls(store: UsageStore) -> None:
@@ -214,6 +221,19 @@ class TestTableLayout:
             'The saved tables changed. Raise TABLE_VERSION in parquet_store.py and add the '
             'layout of the new version to tests/integration/table_layouts.py.'
         )
+
+
+class TestPrepare:
+    def test_it_keeps_the_saved_tables(self, filled_store: UsageStore) -> None:
+        before = filled_store.load()
+
+        filled_store.prepare()
+
+        assert_same_tables(filled_store.load(), before)
+
+    def test_a_read_only_folder_raises_unavailable(self, read_only_store: UsageStore) -> None:
+        with pytest.raises(StoreUnavailableError):
+            read_only_store.prepare()
 
 
 class TestRefusedWrite:
