@@ -70,9 +70,9 @@ rygentic-usagetool report --store STORE SCOPE
 | `coverage`, `warnings` | how many sessions this rests on, now and in the period before; say it first |
 | `trends` | `up` or `down` is a real change. `unclear` means the difference is within the normal spread: don't call it a rise or a fall, whatever the two averages look like |
 | `insights` | ranked within one analysis, not across them. `strong` is ten or more sessions, `weak` five to nine, `too_few_sessions` fewer |
-| `failure_loops` | the same program failing three or more times in a row, with the minutes it took. Many calls in about zero minutes are one script that ran over many items at once: one mistake, not a loop |
+| `failure_loops` | the same program failing and tried again, three or more times in a row, with the minutes it took. Failures of one batch, such as parallel calls or a script over many items, count as one try |
 | `permission_friction` | denied calls by tool and by kind of denial |
-| `file_churn` | files edited over and over in one session. Denied edits count too, so a file that is also under `permission_friction` is one finding |
+| `file_churn` | files edited over and over in one session. Denied edits are left out: they are under `permission_friction` |
 | `hook_overhead`, `delegation` | time and failures per hook, and per type of subagent |
 | `context_pressure` | whether more calls fail when the context is fuller; big sessions differ in other ways too |
 | `correlations`, `outliers` | hints on where to look. Never report one as a cause or as a finding by itself |

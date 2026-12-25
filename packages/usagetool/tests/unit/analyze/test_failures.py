@@ -3,6 +3,8 @@ from itertools import count
 from typing import TYPE_CHECKING
 
 import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
 from rygentic_usagetool.analyze.failures import FailureLoops
 from rygentic_usagetool.analyze.model import EntryReference
 from rygentic_usagetool.store import create_tables
@@ -48,6 +50,17 @@ class TestFailureLoops:
 
     def test_a_success_in_between_breaks_the_loop(self) -> None:
         assert find_loops(['error', 'error', 'ok', 'error']) == []
+
+    @pytest.mark.regression
+    @given(size=st.integers(min_value=1, max_value=50))
+    @example(size=43).via('43 calls of one script counted as a loop')
+    def test_failures_of_one_batch_are_one_try(self, size: int) -> None:
+        assert find_loops(['error'] * size, minutes=[0] * size) == []
+
+    def test_a_batch_counts_all_its_calls_once_it_is_tried_again(self) -> None:
+        [insight] = find_loops(['error'] * 4, minutes=[0, 0, 1, 2])
+
+        assert (insight.measures['loops'], insight.measures['calls']) == (1.0, 4.0)
 
     def test_empty_tables_give_no_insight(self) -> None:
         assert FailureLoops().analyze(create_empty_input()) == []
