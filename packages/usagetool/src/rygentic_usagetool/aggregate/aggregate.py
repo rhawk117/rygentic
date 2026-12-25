@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from rygentic_usagetool.store import UsageTables
 
 BUCKET_COLUMN = 'bucket'
+AGGREGATE_LIMIT = 50
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -38,7 +39,7 @@ class AggregateRequest:
     by: tuple[Dimension, ...] = ()
     bucket: Bucket | None = None
     filters: tuple[DimensionFilter, ...] = ()
-    limit: int = 50
+    limit: int = AGGREGATE_LIMIT
 
     @property
     def dimensions(self) -> tuple[Dimension, ...]:
@@ -183,7 +184,7 @@ class Aggregator:
 
     def per_session(self, tables: UsageTables, metrics: Sequence[str]) -> pl.DataFrame:
         found_metrics = self.find_metrics(metrics)
-        rows = tables.sessions.select(session='session_id').unique(maintain_order=True)
+        rows = tables.sessions.select(session='session_id')
         for table in dict.fromkeys(map(attrgetter('table'), found_metrics)):
             table_metrics = [metric for metric in found_metrics if metric.table == table]
             totals = total_metrics(add_dimensions(tables, table), table_metrics, ['session'])

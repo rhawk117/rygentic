@@ -1,4 +1,4 @@
-"""In-memory stand-ins for the usage store and the usage sources, and locked transcripts."""
+"""Stand-ins for the usage store and sources, locked transcripts and batches of tied rows."""
 
 from contextlib import contextmanager
 from copy import replace
@@ -10,6 +10,8 @@ import msgspec
 from rygentic_usagetool.ingest.sources import SourceItem
 from rygentic_usagetool.scope import EverythingScope, SessionScope
 from rygentic_usagetool.store import create_tables
+
+from packages.usagetool.tests.records import build_batch
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Iterator
@@ -34,9 +36,18 @@ def lock_transcript(transcript: Path, lock: Lock) -> Generator[None]:
         path.chmod(mode)
 
 
-def mark_without_transcript(batch: FactBatch) -> FactBatch:
+def build_tied_batch(row_ids: Iterable[str]) -> FactBatch:
+    batch = build_batch('s1')
+    row_ids = tuple(row_ids)
+    turns = tuple(msgspec.structs.replace(batch.turns[0], turn_id=row_id) for row_id in row_ids)
+    calls = tuple(msgspec.structs.replace(batch.calls[0], call_id=row_id) for row_id in row_ids)
+    return replace(batch, turns=turns, calls=calls)
+
+
+def mark_transcript(batch: FactBatch, *, has_transcript: bool) -> FactBatch:
     sessions = tuple(
-        msgspec.structs.replace(session, has_transcript=False) for session in batch.sessions
+        msgspec.structs.replace(session, has_transcript=has_transcript)
+        for session in batch.sessions
     )
     return replace(batch, sessions=sessions)
 
@@ -48,12 +59,22 @@ class MemoryUsageStore:
     def load(self) -> UsageTables:
         return create_tables(self.batches.values())
 
-    def replace(self, batches: Iterable[FactBatch]) -> None:
-        self.batches.update({batch.source.source_id: batch for batch in batches})
+    def mark_transcripts(self, source_ids: Iterable[str], *, has_transcript: bool) -> None:
+        for source_id in self.batches.keys() & set(source_ids):
+            self.batches[source_id] = mark_transcript(
+                self.batches[source_id], has_transcript=has_transcript
+            )
 
-    def mark_deleted(self, source_ids: Iterable[str]) -> None:
-        for source_id in source_ids:
-            self.batches[source_id] = mark_without_transcript(self.batches[source_id])
+    def replace(
+        self,
+        batches: Iterable[FactBatch],
+        *,
+        found: Iterable[str] = (),
+        deleted: Iterable[str] = (),
+    ) -> None:
+        self.batches.update({batch.source.source_id: batch for batch in batches})
+        self.mark_transcripts(found, has_transcript=True)
+        self.mark_transcripts(deleted, has_transcript=False)
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

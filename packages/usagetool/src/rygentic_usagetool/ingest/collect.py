@@ -59,6 +59,7 @@ def count_kinds(items: Iterable[SourceItem | SourceRecord], source_ids: set[str]
 class CollectRun:
     plan: IngestPlan
     saved: tuple[SourceRecord, ...]
+    deleted: tuple[str, ...]
     batches: tuple[FactBatch, ...]
     unreadable: tuple[UnreadableSource, ...]
 
@@ -68,7 +69,7 @@ class CollectRun:
         added = count_kinds(self.plan.added, read_ids)
         updated = count_kinds(self.plan.changed, read_ids)
         unchanged = Counter(map(attrgetter('kind'), self.plan.unchanged))
-        kept = count_kinds(self.saved, set(self.plan.deleted))
+        kept = count_kinds(self.saved, set(self.deleted))
         unreadable = count_kinds(chain(self.plan.added, self.plan.changed), unreadable_ids)
         return [
             SourceSummary(
@@ -120,6 +121,10 @@ class CollectUsage:
         except (CannotCheckError, OSError) as error:
             return UnreadableSource(source_id=item.source_id, problem=str(error))
 
+    def is_deleted(self, record: SourceRecord) -> bool:
+        readers = (source for source in self.sources if source.kind == record.kind)
+        return any(source.is_deleted(record.source_id) for source in readers)
+
     def count_temporary_left_out(self, scope: Scope, found: tuple[SourceItem, ...]) -> int:
         if not isinstance(scope, EverythingScope) or scope.include_temporary:
             return 0
@@ -138,14 +143,17 @@ class CollectUsage:
 
         plan = plan_ingest(found, saved, parser_version=PARSER_VERSION)
         outcomes = tuple(map(self.read_item, chain(plan.added, plan.changed)))
+        deleted_records = filter(self.is_deleted, plan.left_out)
         run = CollectRun(
             plan=plan,
             saved=saved,
+            deleted=tuple(record.source_id for record in deleted_records),
             batches=tuple(item for item in outcomes if isinstance(item, FactBatch)),
             unreadable=tuple(item for item in outcomes if isinstance(item, UnreadableSource)),
         )
-        self.store.replace(run.batches)
-        self.store.mark_deleted(plan.deleted)
+        self.store.replace(
+            run.batches, found=(item.source_id for item in found), deleted=run.deleted
+        )
         return run.create_result(
             map(attrgetter('kind'), self.sources),
             temporary_left_out=self.count_temporary_left_out(scope, found),

@@ -42,7 +42,7 @@ def create_analyses() -> tuple[Analysis, ...]:
 
 
 def count_sessions(tables: UsageTables | None) -> int:
-    return 0 if tables is None else tables.sessions['session_id'].n_unique()
+    return 0 if tables is None else tables.sessions.height
 
 
 def build_coverage(current: UsageTables, previous: UsageTables | None) -> Coverage:
@@ -51,7 +51,7 @@ def build_coverage(current: UsageTables, previous: UsageTables | None) -> Covera
     return Coverage(
         sessions=count_sessions(current),
         previous_sessions=count_sessions(previous),
-        transcripts_deleted=deleted_sessions['session_id'].n_unique(),
+        transcripts_deleted=deleted_sessions.height,
         skipped_rows=int(current.sources['skipped_rows'].sum()),
         first_at=sessions.select(pl.col('started_at').min()).item(),
         last_at=sessions.select(pl.col('ended_at').max()).item(),

@@ -59,4 +59,7 @@ def test_every_source_lands_in_the_group_its_saved_record_calls_for(
         != (item.fingerprint, parser_version)
         for item in plan.changed
     )
-    assert set(plan.deleted) == records.keys() - {item.source_id for item in found}
+    left_out_ids = records.keys() - {item.source_id for item in found}
+    assert plan.left_out == tuple(
+        record for source_id, record in records.items() if source_id in left_out_ids
+    )

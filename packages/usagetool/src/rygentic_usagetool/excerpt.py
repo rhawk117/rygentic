@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from rygentic_usagetool.ingest.rows import Row
 
 TEXT_LIMIT = 2000
+EXCERPT_CONTEXT = 3
 DIALOGUE_ROLES = frozenset({'user', 'assistant'})
 ROLES: frozendict[type, str] = frozendict({
     UserRow: 'user',
@@ -138,7 +139,9 @@ class EntryWindow:
         return Excerpt(session_id=session_id, entries=excerpt_entries, masked=masked)
 
 
-def read_excerpt(config_dir: Path, reference: EntryReference, *, context: int = 3) -> Excerpt:
+def read_excerpt(
+    config_dir: Path, reference: EntryReference, *, context: int = EXCERPT_CONTEXT
+) -> Excerpt:
     transcripts = [
         transcript
         for transcript in list_transcripts(config_dir)

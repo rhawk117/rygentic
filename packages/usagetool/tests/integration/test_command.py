@@ -1,4 +1,5 @@
 import json
+import shutil
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -209,6 +210,54 @@ class TestCommands:
 
         assert exit_code == 1
         assert len(json.loads(output)['unreadable']) == 1
+
+
+@pytest.fixture
+def linked_worktree(usage_cli: UsageCli) -> Path:
+    root = usage_cli.config_dir.parent
+    git_dir = root.joinpath('app', '.git', 'worktrees', 'side')
+    git_dir.mkdir(parents=True)
+    worktree = root.joinpath('side')
+    worktree.mkdir()
+    worktree.joinpath('.git').write_text(f'gitdir: {git_dir}\n', encoding='utf-8')
+    transcript = usage_cli.transcript.with_name('s2.jsonl')
+    write_transcript(transcript, build_prompt('p2', cwd=str(worktree)))
+    return worktree
+
+
+@pytest.fixture
+def collected_two(usage_cli: UsageCli) -> UsageCli:
+    write_transcript(usage_cli.transcript.with_name('s2.jsonl'), build_prompt('p2'))
+    usage_cli.read_document('collect', *SCOPE)
+    return usage_cli
+
+
+class TestCollectAgain:
+    @pytest.mark.regression
+    def test_a_session_of_a_removed_worktree_keeps_its_transcript(
+        self, usage_cli: UsageCli, linked_worktree: Path
+    ) -> None:
+        scope = ('--repo', str(linked_worktree.with_name('app')), *PERIOD)
+        usage_cli.read_document('collect', *scope)
+        shutil.rmtree(linked_worktree)
+
+        usage_cli.read_document('collect', *scope)
+
+        rows = usage_cli.read_document(
+            'query', 'select session_id, has_transcript from sessions order by session_id'
+        )
+        assert rows == [{'session_id': 's2', 'has_transcript': True}]
+
+    @pytest.mark.regression
+    def test_a_changed_and_a_deleted_source_are_one_write(self, collected_two: UsageCli) -> None:
+        manifest = collected_two.store.joinpath('manifest.json')
+        before = json.loads(manifest.read_bytes())['generation']
+        write_transcript(collected_two.transcript, build_prompt('p3'))
+        collected_two.transcript.with_name('s2.jsonl').unlink()
+
+        collected_two.read_document('collect', *SCOPE)
+
+        assert json.loads(manifest.read_bytes())['generation'] == before + 1
 
 
 class TestCannotRun:

@@ -1,13 +1,12 @@
 """The `scopes`, `collect`, `aggregate`, `report`, `query` and `excerpt` commands."""
 
 from dataclasses import dataclass, replace
-from operator import attrgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, get_args, runtime_checkable
 
 import msgspec
 
-from rygentic_usagetool.aggregate.aggregate import AggregateRequest, Aggregator
+from rygentic_usagetool.aggregate.aggregate import AGGREGATE_LIMIT, AggregateRequest, Aggregator
 from rygentic_usagetool.aggregate.catalog import create_metric_catalog
 from rygentic_usagetool.aggregate.metrics import Bucket, Dimension, Direction, Unit
 from rygentic_usagetool.analyze.model import EntryReference
@@ -22,9 +21,9 @@ from rygentic_usagetool.arguments import (
     parse_names,
 )
 from rygentic_usagetool.errors import NoSessionsError
-from rygentic_usagetool.excerpt import read_excerpt
+from rygentic_usagetool.excerpt import EXCERPT_CONTEXT, read_excerpt
 from rygentic_usagetool.ingest.collect import CollectUsage
-from rygentic_usagetool.query import run_query
+from rygentic_usagetool.query import QUERY_LIMIT, run_query
 from rygentic_usagetool.scope import Period, SessionScope
 from rygentic_usagetool.scopes import summarize_repositories
 
@@ -249,13 +248,12 @@ def configure_aggregate(parser: argparse.ArgumentParser, context: CommandContext
         metavar='D=V',
         help='keep these values; repeat it for more values or dimensions',
     )
-    default_limit = attrgetter('limit')(AggregateRequest(metrics=()))
     parser.add_argument(
         '--limit',
         type=parse_count,
-        default=default_limit,
+        default=AGGREGATE_LIMIT,
         metavar='N',
-        help=f'rows to print (default {default_limit})',
+        help=f'rows to print (default {AGGREGATE_LIMIT})',
     )
     scope_argument = ScopeArgument(parser=parser, scope_reader=context.scope_reader)
     handler = AggregateHandler(adapters=context.adapters, scope_argument=scope_argument)
@@ -276,7 +274,11 @@ def configure_query(parser: argparse.ArgumentParser, context: CommandContext) ->
     add_store_option(parser)
     parser.add_argument('sql', metavar='SQL', help='one statement over the saved tables')
     parser.add_argument(
-        '--limit', type=parse_count, default=200, metavar='N', help='rows to print (default 200)'
+        '--limit',
+        type=parse_count,
+        default=QUERY_LIMIT,
+        metavar='N',
+        help=f'rows to print (default {QUERY_LIMIT})',
     )
     parser.set_defaults(handler=QueryHandler(adapters=context.adapters))
 
@@ -288,8 +290,8 @@ def configure_excerpt(parser: argparse.ArgumentParser, context: CommandContext) 
     parser.add_argument(
         '--context',
         type=parse_count,
-        default=3,
+        default=EXCERPT_CONTEXT,
         metavar='N',
-        help='messages to show before and after (default 3)',
+        help=f'messages to show before and after (default {EXCERPT_CONTEXT})',
     )
     parser.set_defaults(handler=ExcerptHandler())

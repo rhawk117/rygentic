@@ -95,6 +95,20 @@ class TestExecute:
         assert result.sources == summarize(added=1, unreadable=1)
         assert harness.store.load().sessions['session_id'].to_list() == ['s2']
 
+    def test_temporary_transcripts_left_out_are_counted(self, harness: CollectHarness) -> None:
+        harness.source.temporary_ids.add('transcript:s2')
+
+        left_out = harness.collect_usage.execute(EVERYTHING)
+        included = harness.collect_usage.execute(replace(EVERYTHING, include_temporary=True))
+
+        assert (left_out.temporary_left_out, included.temporary_left_out) == (1, 0)
+
+    def test_an_unknown_session_is_not_found(self, harness: CollectHarness) -> None:
+        with pytest.raises(SessionNotFoundError):
+            harness.collect_usage.execute(SessionScope(session_id='missing'))
+
+
+class TestDeletedSources:
     def test_a_deleted_source_keeps_its_facts(self, collected: CollectHarness) -> None:
         collected.source.remove('transcript:s1')
 
@@ -112,17 +126,39 @@ class TestExecute:
         assert result.sources == summarize(unchanged=1)
         assert collected.store.load().sessions['has_transcript'].to_list() == [True, True]
 
-    def test_temporary_transcripts_left_out_are_counted(self, harness: CollectHarness) -> None:
-        harness.source.temporary_ids.add('transcript:s2')
+    @pytest.mark.regression
+    def test_a_source_that_is_found_again_has_its_transcript_without_a_read(
+        self, collected: CollectHarness
+    ) -> None:
+        batch = collected.source.batches['transcript:s1']
+        collected.source.remove('transcript:s1')
+        collected.collect_usage.execute(EVERYTHING)
+        collected.source.add(batch)
 
-        left_out = harness.collect_usage.execute(EVERYTHING)
-        included = harness.collect_usage.execute(replace(EVERYTHING, include_temporary=True))
+        collected.collect_usage.execute(EVERYTHING)
 
-        assert (left_out.temporary_left_out, included.temporary_left_out) == (1, 0)
+        assert collected.source.reads == []
+        assert collected.store.load().sessions['has_transcript'].to_list() == [True, True]
 
-    def test_an_unknown_session_is_not_found(self, harness: CollectHarness) -> None:
-        with pytest.raises(SessionNotFoundError):
-            harness.collect_usage.execute(SessionScope(session_id='missing'))
+    def test_a_saved_source_that_still_exists_is_not_deleted(
+        self, collected: CollectHarness
+    ) -> None:
+        collected.source.temporary_ids.add('transcript:s1')
+
+        result = collected.collect_usage.execute(EVERYTHING)
+
+        assert result.sources == summarize(unchanged=1)
+        assert collected.store.load().sessions['has_transcript'].to_list() == [True, True]
+
+    def test_a_saved_source_of_a_kind_nothing_reads_is_not_deleted(
+        self, collected: CollectHarness
+    ) -> None:
+        other_source = MemoryUsageSource(kind='subagent')
+        collect_usage = CollectUsage(sources=(other_source,), store=collected.store)
+
+        collect_usage.execute(EVERYTHING)
+
+        assert collected.store.load().sessions['has_transcript'].to_list() == [True, True]
 
     def test_a_session_that_is_only_saved_is_found(self, collected: CollectHarness) -> None:
         collected.source.remove('transcript:s1')

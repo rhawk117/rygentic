@@ -1,5 +1,6 @@
 """The saved facts as one polars frame per record class, and the port that keeps them."""
 
+from copy import replace
 from dataclasses import dataclass, fields
 from itertools import chain
 from operator import attrgetter
@@ -69,14 +70,23 @@ def create_fact_table(
     return create_table(record_type, records)
 
 
+def order_by_source(batches: Iterable[FactBatch]) -> tuple[FactBatch, ...]:
+    return tuple(sorted(batches, key=attrgetter('source.source_id')))
+
+
+def keep_first_rows(table: pl.DataFrame, *keys: str) -> pl.DataFrame:
+    return table.unique(subset=keys, keep='first', maintain_order=True)
+
+
 def keep_first_responses(responses: pl.DataFrame, sessions: pl.DataFrame) -> pl.DataFrame:
-    session_starts = sessions.group_by('session_id').agg(pl.col('started_at').min())
-    started_responses = responses.join(session_starts, on='session_id', how='left')
-    ordered_responses = started_responses.sort('started_at', 'session_id', nulls_last=True)
-    first_responses = ordered_responses.unique(
-        subset='response_id', keep='first', maintain_order=True
+    session_starts = sessions.select('session_id', 'started_at')
+    started_responses = responses.join(
+        session_starts, on='session_id', how='left', maintain_order='left'
     )
-    return first_responses.drop('started_at')
+    ordered_responses = started_responses.sort(
+        'started_at', 'session_id', nulls_last=True, maintain_order=True
+    )
+    return keep_first_rows(ordered_responses, 'response_id').drop('started_at')
 
 
 def select_sessions(scope: Scope) -> pl.Expr:
@@ -118,24 +128,40 @@ class UsageTables:
         return UsageTables(**kept_tables)
 
 
+def keep_one_row_per_id(tables: UsageTables) -> UsageTables:
+    first_start = pl.col('started_at').min().over('session_id')
+    first_sessions = tables.sessions.filter(pl.col('started_at') == first_start)
+    sessions = keep_first_rows(first_sessions, 'session_id')
+    return replace(
+        tables,
+        sessions=sessions,
+        turns=keep_first_rows(tables.turns, 'session_id', 'turn_id'),
+        responses=keep_first_responses(tables.responses, sessions),
+        calls=keep_first_rows(tables.calls, 'session_id', 'call_id'),
+        agents=keep_first_rows(tables.agents, 'session_id', 'agent_id'),
+    )
+
+
 @runtime_checkable
 class UsageStore(Protocol):
     def load(self) -> UsageTables: ...
 
-    def replace(self, batches: Iterable[FactBatch]) -> None: ...
+    def replace(
+        self,
+        batches: Iterable[FactBatch],
+        *,
+        found: Iterable[str] = (),
+        deleted: Iterable[str] = (),
+    ) -> None: ...
 
-    def mark_deleted(self, source_ids: Iterable[str]) -> None: ...
 
-
-def create_tables(batches: Iterable[FactBatch]) -> UsageTables:
-    batches = tuple(batches)
-    sessions = create_fact_table(SessionRecord, 'sessions', batches)
-    responses = create_fact_table(ResponseRecord, 'responses', batches)
+def create_every_row(batches: Iterable[FactBatch]) -> UsageTables:
+    batches = order_by_source(batches)
     return UsageTables(
         sources=create_table(SourceRecord, map(attrgetter('source'), batches)),
-        sessions=sessions,
+        sessions=create_fact_table(SessionRecord, 'sessions', batches),
         turns=create_fact_table(TurnRecord, 'turns', batches),
-        responses=keep_first_responses(responses, sessions),
+        responses=create_fact_table(ResponseRecord, 'responses', batches),
         calls=create_fact_table(CallRecord, 'calls', batches),
         agents=create_fact_table(AgentRecord, 'agents', batches),
         hooks=create_fact_table(HookRecord, 'hooks', batches),
@@ -143,3 +169,7 @@ def create_tables(batches: Iterable[FactBatch]) -> UsageTables:
         commits=create_fact_table(CommitRecord, 'commits', batches),
         labels=create_fact_table(LabelRecord, 'labels', batches),
     )
+
+
+def create_tables(batches: Iterable[FactBatch]) -> UsageTables:
+    return keep_one_row_per_id(create_every_row(batches))

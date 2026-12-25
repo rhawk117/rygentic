@@ -17,7 +17,7 @@ class IngestPlan:
     added: tuple[SourceItem, ...]
     changed: tuple[SourceItem, ...]
     unchanged: tuple[SourceItem, ...]
-    deleted: tuple[str, ...]
+    left_out: tuple[SourceRecord, ...]
 
 
 def is_current(
@@ -41,5 +41,7 @@ def plan_ingest(
         added=tuple(item for item in found if item.source_id not in versions),
         changed=tuple(item for item in known if not is_current(item, versions, parser_version)),
         unchanged=tuple(item for item in known if is_current(item, versions, parser_version)),
-        deleted=tuple(source_id for source_id in records if source_id not in found_ids),
+        left_out=tuple(
+            record for source_id, record in records.items() if source_id not in found_ids
+        ),
     )

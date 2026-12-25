@@ -120,6 +120,23 @@ class TestAggregate:
             AGGREGATOR.aggregate(create_tables(()), request_)
 
 
+@pytest.fixture
+def twice_saved_tables() -> UsageTables:
+    batch = create_call_batch('s1', 'Bash', ['ok'] * 6)
+    other = msgspec.structs.replace(batch.source, source_id='transcript:other/s1')
+    return create_tables((batch, replace(batch, source=other)))
+
+
+class TestRepeatedSession:
+    @pytest.mark.regression
+    def test_its_calls_and_sessions_are_counted_once(self, twice_saved_tables: UsageTables) -> None:
+        request = AggregateRequest(metrics=('calls', 'sessions'), by=('branch',))
+
+        rows = AGGREGATOR.aggregate(twice_saved_tables, request)
+
+        assert rows.rows() == [('main', 6, 1)]
+
+
 class TestPerSession:
     def test_every_session_has_a_row(self, mixed_tables: UsageTables) -> None:
         rows = AGGREGATOR.per_session(mixed_tables, ['calls', 'error_rate'])

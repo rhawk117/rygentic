@@ -1,16 +1,20 @@
 from copy import replace
 from dataclasses import dataclass, fields
 from datetime import timedelta, timezone
+from operator import attrgetter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import msgspec
 import polars as pl
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from polars.testing import assert_frame_equal
 from rygentic_usagetool.scope import EverythingScope, Period, RepositoryScope, SessionScope
 from rygentic_usagetool.store import UsageTables, create_tables
 
+from packages.usagetool.tests.fakes import build_tied_batch
 from packages.usagetool.tests.records import (
     REPOSITORY,
     STARTED_AT,
@@ -22,6 +26,8 @@ from packages.usagetool.tests.records import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from _pytest.mark import ParameterSet
     from rygentic_usagetool.ingest.records import FactBatch
     from rygentic_usagetool.scope import Scope
@@ -122,6 +128,69 @@ class TestSharedResponses:
         tables = create_tables(map(self.create_fork, offsets))
 
         assert tables.responses['session_id'].to_list() == [f's{min(offsets)}']
+
+
+def create_copy(name: int, offset: int, amount: int) -> FactBatch:
+    batch = build_batch('s1')
+    started_at = STARTED_AT + timedelta(minutes=offset)
+    session = msgspec.structs.replace(
+        build_session('s1'), started_at=started_at, branch=f'branch-{name}'
+    )
+    return replace(
+        batch,
+        source=msgspec.structs.replace(batch.source, source_id=f'transcript:{name}'),
+        sessions=(session,),
+        turns=(msgspec.structs.replace(batch.turns[0], active_ms=amount),),
+        calls=(msgspec.structs.replace(batch.calls[0], duration_ms=amount),),
+        responses=(msgspec.structs.replace(batch.responses[0], output_tokens=amount),),
+        agents=(msgspec.structs.replace(batch.agents[0], depth=amount),),
+    )
+
+
+def rank_copy(batch: FactBatch) -> tuple[datetime, str]:
+    return batch.sessions[0].started_at, batch.source.source_id
+
+
+class TestRepeatedSession:
+    copies = st.lists(
+        st.builds(
+            create_copy,
+            name=st.integers(min_value=0, max_value=9),
+            offset=st.integers(min_value=0, max_value=2),
+            amount=st.integers(min_value=0, max_value=2),
+        ),
+        min_size=2,
+        max_size=4,
+        unique_by=attrgetter('source.source_id'),
+    )
+
+    @pytest.mark.regression
+    @given(batches=copies, data=st.data())
+    def test_it_is_held_once_whatever_the_order_of_saving(
+        self, batches: list[FactBatch], data: st.DataObject
+    ) -> None:
+        reordered = data.draw(st.permutations(batches))
+
+        tables = create_tables(batches)
+
+        [first_session] = min(batches, key=rank_copy).sessions
+        assert tables.sessions['branch'].to_list() == [first_session.branch]
+        assert (tables.turns.height, tables.calls.height, tables.agents.height) == (1, 1, 1)
+        reordered_tables = create_tables(reordered)
+        for name in TABLE_NAMES:
+            assert_frame_equal(getattr(tables, name), getattr(reordered_tables, name))
+
+
+class TestRowOrder:
+    row_ids = st.lists(st.text(min_size=1, max_size=3), min_size=2, max_size=6, unique=True)
+
+    @given(row_ids=row_ids)
+    def test_tied_rows_of_a_source_keep_the_order_of_its_batch(self, row_ids: list[str]) -> None:
+        tables = create_tables((build_tied_batch(row_ids), build_batch('s2')))
+
+        of_first_session = pl.col('session_id') == 's1'
+        assert tables.turns.filter(of_first_session)['turn_id'].to_list() == row_ids
+        assert tables.calls.filter(of_first_session)['call_id'].to_list() == row_ids
 
 
 class TestWithin:

@@ -1,16 +1,22 @@
 from copy import replace
-from dataclasses import fields
 from datetime import timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 import msgspec
+import polars as pl
 import pytest
 from filelock import FileLock
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from polars.testing import assert_frame_equal
 from rygentic_usagetool.errors import StoreBusyError, StoreUnavailableError, StoreVersionError
-from rygentic_usagetool.parquet_store import create_usage_store
-from rygentic_usagetool.store import UsageTables, create_tables
+from rygentic_usagetool.parquet_store import TABLE_NAMES, TABLE_VERSION, create_usage_store
+from rygentic_usagetool.store import create_tables
 
+from packages.usagetool.tests.fakes import build_tied_batch
+from packages.usagetool.tests.integration.table_layouts import create_table_layouts
 from packages.usagetool.tests.records import (
     STARTED_AT,
     build_batch,
@@ -20,12 +26,9 @@ from packages.usagetool.tests.records import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from rygentic_usagetool.ingest.records import FactBatch
-    from rygentic_usagetool.store import UsageStore
-
-TABLE_NAMES = tuple(table.name for table in fields(UsageTables))
+    from rygentic_usagetool.store import UsageStore, UsageTables
 
 
 def assert_same_tables(loaded: UsageTables, expected: UsageTables) -> None:
@@ -38,6 +41,13 @@ def create_fork(session_id: str, offset: int) -> FactBatch:
     session = msgspec.structs.replace(build_session(session_id), started_at=started_at)
     response = build_response(session_id, 'shared')
     return replace(build_batch(session_id), sessions=(session,), responses=(response,))
+
+
+def build_copy(name: str) -> FactBatch:
+    batch = build_batch('s1')
+    source = msgspec.structs.replace(batch.source, source_id=f'transcript:{name}')
+    session = msgspec.structs.replace(batch.sessions[0], branch=name)
+    return replace(batch, source=source, sessions=(session,))
 
 
 def read_files(root: Path) -> dict[Path, bytes]:
@@ -65,7 +75,7 @@ def write_calls(store: UsageStore) -> None:
 
 
 def mark_first(store: UsageStore) -> None:
-    store.mark_deleted(('transcript:s1',))
+    store.replace((), deleted=('transcript:s1',))
 
 
 def writer_cases() -> pytest.MarkDecorator:
@@ -118,7 +128,40 @@ class TestReplace:
         assert folders == ['generation-2', 'generation-3']
 
 
-class TestMarkDeleted:
+class TestRepeatedSession:
+    def test_it_is_loaded_once_whatever_the_order_of_saving(
+        self, store: UsageStore, store_root: Path
+    ) -> None:
+        batches = tuple(map(build_copy, ('first', 'second')))
+        store.replace(batches)
+        loaded = store.load()
+        reordered = create_usage_store(store_root.with_name('reordered'))
+
+        reordered.replace(tuple(reversed(batches)))
+
+        assert (loaded.sources.height, loaded.sessions.height, loaded.calls.height) == (2, 1, 1)
+        assert_same_tables(reordered.load(), loaded)
+
+
+class TestRowOrder:
+    row_ids = st.lists(st.text(min_size=1, max_size=3), min_size=2, max_size=6, unique=True)
+
+    @settings(deadline=None)
+    @given(row_ids=row_ids)
+    def test_tied_rows_of_a_source_keep_their_order_after_loading(self, row_ids: list[str]) -> None:
+        with TemporaryDirectory() as directory:
+            store = create_usage_store(Path(directory))
+            store.replace((build_tied_batch(row_ids),))
+            store.replace((build_batch('s0'),))
+
+            loaded = create_usage_store(Path(directory)).load()
+
+        of_tied_session = pl.col('session_id') == 's1'
+        assert loaded.turns.filter(of_tied_session)['turn_id'].to_list() == row_ids
+        assert loaded.calls.filter(of_tied_session)['call_id'].to_list() == row_ids
+
+
+class TestTranscriptFlags:
     def test_only_the_sessions_of_those_sources_lose_their_transcript(
         self, filled_store: UsageStore
     ) -> None:
@@ -137,6 +180,40 @@ class TestMarkDeleted:
         mark_first(filled_store)
 
         assert read_files(store_root) == files_before
+
+    def test_a_found_source_has_its_transcript_again(self, filled_store: UsageStore) -> None:
+        mark_first(filled_store)
+
+        filled_store.replace((), found=('transcript:s1',))
+
+        sessions = filled_store.load().sessions
+        assert sessions['has_transcript'].to_list() == [True, True]
+
+    def test_a_batch_and_a_deleted_source_are_one_generation(
+        self, filled_store: UsageStore, store_root: Path
+    ) -> None:
+        filled_store.replace((build_batch('s3'),), deleted=('transcript:s1',))
+
+        folders = sorted(path.name for path in store_root.glob('generation-*'))
+        assert folders == ['generation-1', 'generation-2']
+
+
+class TestTableLayout:
+    @pytest.mark.usefixtures('filled_store')
+    def test_the_saved_columns_are_those_of_the_table_version(self, store_root: Path) -> None:
+        folder = store_root.joinpath('generation-1')
+        saved = {
+            name: list(pl.read_parquet_schema(folder.joinpath(f'{name}.parquet')).items())
+            for name in TABLE_NAMES
+        }
+        layout = create_table_layouts().get(TABLE_VERSION, {})
+
+        written = {name: list(columns.items()) for name, columns in layout.items()}
+
+        assert saved == written, (
+            'The saved tables changed. Raise TABLE_VERSION in parquet_store.py and add the '
+            'layout of the new version to tests/integration/table_layouts.py.'
+        )
 
 
 class TestRefusedWrite:
@@ -164,7 +241,8 @@ class TestRefusedWrite:
     def test_an_unknown_version_changes_nothing(
         self, filled_store: UsageStore, store_root: Path, write: Callable[[UsageStore], None]
     ) -> None:
-        store_root.joinpath('manifest.json').write_text('{"version": 2, "generation": 1}')
+        manifest = f'{{"version": {TABLE_VERSION + 1}, "generation": 1}}'
+        store_root.joinpath('manifest.json').write_text(manifest)
         files_before = read_files(store_root)
 
         with pytest.raises(StoreVersionError):

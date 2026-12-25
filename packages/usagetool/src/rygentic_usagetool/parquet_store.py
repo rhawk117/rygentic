@@ -12,12 +12,11 @@ import polars as pl
 from filelock import FileLock, Timeout
 
 from rygentic_usagetool.errors import StoreBusyError, StoreUnavailableError, StoreVersionError
-from rygentic_usagetool.ingest.records import ResponseRecord
 from rygentic_usagetool.store import (
     UsageTables,
-    create_fact_table,
-    create_tables,
-    keep_first_responses,
+    create_every_row,
+    keep_one_row_per_id,
+    order_by_source,
 )
 
 if TYPE_CHECKING:
@@ -49,16 +48,15 @@ def tag_rows(table: pl.DataFrame, name: str, batches: tuple[FactBatch, ...]) -> 
 
 
 def create_saved_tables(batches: tuple[FactBatch, ...]) -> UsageTables:
-    every_response = create_fact_table(ResponseRecord, 'responses', batches)
-    tables = replace(create_tables(batches), responses=every_response)
+    batches = order_by_source(batches)
+    tables = create_every_row(batches)
     tagged = {name: tag_rows(getattr(tables, name), name, batches) for name in FACT_NAMES}
     return replace(tables, **tagged)
 
 
 def create_loaded_tables(saved: UsageTables) -> UsageTables:
     untagged = {name: getattr(saved, name).drop(SOURCE_COLUMN) for name in FACT_NAMES}
-    tables = replace(saved, **untagged)
-    return replace(tables, responses=keep_first_responses(tables.responses, tables.sessions))
+    return keep_one_row_per_id(replace(saved, **untagged))
 
 
 def replace_source_rows(saved: UsageTables, added: UsageTables) -> UsageTables:
@@ -67,12 +65,19 @@ def replace_source_rows(saved: UsageTables, added: UsageTables) -> UsageTables:
         name: pl.concat([getattr(saved, name).filter(is_kept), getattr(added, name)])
         for name in TABLE_NAMES
     }
-    return UsageTables(**merged)
+    ordered = {
+        name: table.sort(SOURCE_COLUMN, maintain_order=True) for name, table in merged.items()
+    }
+    return UsageTables(**ordered)
 
 
-def flag_deleted_transcripts(saved: UsageTables, source_ids: tuple[str, ...]) -> UsageTables:
-    is_kept = pl.col(SOURCE_COLUMN).is_in(source_ids).not_()
-    sessions = saved.sessions.with_columns(has_transcript=pl.col('has_transcript') & is_kept)
+def flag_deleted_transcripts(
+    saved: UsageTables, *, found: tuple[str, ...], deleted: tuple[str, ...]
+) -> UsageTables:
+    is_found = pl.col(SOURCE_COLUMN).is_in(found)
+    is_kept = pl.col(SOURCE_COLUMN).is_in(deleted).not_()
+    has_transcript = (pl.col('has_transcript') | is_found) & is_kept
+    sessions = saved.sessions.with_columns(has_transcript=has_transcript)
     return replace(saved, sessions=sessions)
 
 
@@ -152,25 +157,23 @@ class ParquetUsageStore:
             saved = self.find_current_generation().read_tables()
             return create_loaded_tables(saved)
 
-    def replace(self, batches: Iterable[FactBatch]) -> None:
-        batches = tuple(batches)
-        if not batches:
+    def replace(
+        self,
+        batches: Iterable[FactBatch],
+        *,
+        found: Iterable[str] = (),
+        deleted: Iterable[str] = (),
+    ) -> None:
+        batches, found, deleted = tuple(batches), tuple(found), tuple(deleted)
+        if not (batches or found or deleted):
             return
 
         added = create_saved_tables(batches)
         with self.lock_current_generation() as current:
-            successor = replace(current, number=current.number + 1)
-            successor.publish(replace_source_rows(current.read_tables(), added))
-
-    def mark_deleted(self, source_ids: Iterable[str]) -> None:
-        source_ids = tuple(source_ids)
-        if not source_ids:
-            return
-
-        with self.lock_current_generation() as current:
             saved = current.read_tables()
-            flagged = flag_deleted_transcripts(saved, source_ids)
-            if flagged.sessions.equals(saved.sessions):
+            merged = replace_source_rows(saved, added)
+            flagged = flag_deleted_transcripts(merged, found=found, deleted=deleted)
+            if not batches and flagged.sessions.equals(merged.sessions):
                 return
 
             successor = replace(current, number=current.number + 1)

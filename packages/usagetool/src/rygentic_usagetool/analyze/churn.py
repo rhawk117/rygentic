@@ -18,7 +18,7 @@ MEASURES = ('edits', 'most_in_a_session', 'errors')
 
 def select_edits(tables: UsageTables) -> pl.DataFrame:
     edits = tables.calls.filter(pl.col('tool').is_in(EDIT_TOOLS), pl.col('file_path').is_not_null())
-    places = tables.sessions.select('session_id', 'repository').unique('session_id')
+    places = tables.sessions.select('session_id', 'repository')
     return edits.join(places, on='session_id', how='left', maintain_order='left')
 
 

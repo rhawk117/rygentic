@@ -1,7 +1,7 @@
 from collections import Counter
 from contextlib import contextmanager, nullcontext
 from copy import replace
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from datetime import timedelta
 from itertools import chain
 from operator import attrgetter
@@ -16,10 +16,10 @@ from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from rygentic_usagetool.errors import StoreBusyError, StoreUnavailableError, StoreVersionError
 from rygentic_usagetool.ingest.records import FactBatch
-from rygentic_usagetool.parquet_store import create_usage_store
-from rygentic_usagetool.store import UsageTables, create_tables
+from rygentic_usagetool.parquet_store import TABLE_NAMES, TABLE_VERSION, create_usage_store
+from rygentic_usagetool.store import create_tables
 
-from packages.usagetool.tests.fakes import mark_without_transcript
+from packages.usagetool.tests.fakes import MemoryUsageStore
 from packages.usagetool.tests.records import (
     STARTED_AT,
     build_batch,
@@ -38,13 +38,12 @@ if TYPE_CHECKING:
     from rygentic_usagetool.ingest.records import CallRecord, ResponseRecord, TurnRecord
     from rygentic_usagetool.store import UsageStore
 
-TABLE_NAMES = tuple(table.name for table in fields(UsageTables))
 EMPTY_TABLES = create_tables(())
 
 SESSION_IDS = ('s1', 's2', 's3')
 SOURCE_IDS = (*map('transcript:{}'.format, SESSION_IDS), 'subagent:s1', 'subagent:s2', 'git:app')
 
-amount_lists = st.lists(st.none() | st.integers(min_value=0, max_value=1000), max_size=2)
+amounts = st.lists(st.none() | st.integers(0, 1000), max_size=2).map(enumerate).map(list)
 
 
 @st.composite
@@ -52,8 +51,8 @@ def build_drawn_records(
     draw: st.DrawFn, source_id: str
 ) -> tuple[tuple[TurnRecord, ...], tuple[CallRecord, ...]]:
     turn, call = build_turn(source_id), build_call(source_id)
-    turns = [msgspec.structs.replace(turn, active_ms=value) for value in draw(amount_lists)]
-    calls = [msgspec.structs.replace(call, duration_ms=value) for value in draw(amount_lists)]
+    turns = [msgspec.structs.replace(turn, turn_id=f'{i}', active_ms=v) for i, v in draw(amounts)]
+    calls = [msgspec.structs.replace(call, call_id=f'{i}', duration_ms=v) for i, v in draw(amounts)]
     return tuple(turns), tuple(calls)
 
 
@@ -101,7 +100,7 @@ batches_of_one_write = st.lists(
     max_size=3,
     unique_by=attrgetter('source.source_id'),
 )
-marked_ids = st.lists(st.sampled_from((*SOURCE_IDS, 'transcript:unknown')), max_size=3)
+source_id_lists = st.lists(st.sampled_from((*SOURCE_IDS, 'transcript:unknown')), max_size=3)
 
 
 def create_fork(session_id: str, offset: int) -> FactBatch:
@@ -161,24 +160,26 @@ class ReplaceCall:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class MarkCall:
-    source_ids: list[str]
+class FlagCall:
+    found: list[str]
+    deleted: list[str]
 
     def write(self, store: UsageStore) -> None:
-        store.mark_deleted(iter(self.source_ids))
+        store.replace((), found=iter(self.found), deleted=iter(self.deleted))
 
     def update(self, held: dict[str, FactBatch]) -> dict[str, FactBatch]:
-        marked = set(self.source_ids) & held.keys()
-        return held | {source_id: mark_without_transcript(held[source_id]) for source_id in marked}
+        model = MemoryUsageStore(batches=dict(held))
+        model.replace((), found=self.found, deleted=self.deleted)
+        return model.batches
 
     def is_changing(self, held: dict[str, FactBatch]) -> bool:
         return self.update(held) != held
 
 
 any_call = st.builds(ReplaceCall, batches=batches_of_one_write) | st.builds(
-    MarkCall, source_ids=marked_ids
+    FlagCall, found=source_id_lists, deleted=source_id_lists
 )
-EMPTY_CALLS = (ReplaceCall(batches=[]), MarkCall(source_ids=[]))
+EMPTY_CALLS = (ReplaceCall(batches=[]), FlagCall(found=[], deleted=[]))
 histories = st.lists(any_call, max_size=3)
 
 
@@ -191,7 +192,7 @@ def find_generation(root: Path) -> int:
     return msgspec.json.decode(read_manifest(root) or b'{"generation": 0}')['generation']
 
 
-def apply_calls(root: Path, calls: list[ReplaceCall | MarkCall]) -> dict[str, FactBatch]:
+def apply_calls(root: Path, calls: list[ReplaceCall | FlagCall]) -> dict[str, FactBatch]:
     store = create_usage_store(root)
     held: dict[str, FactBatch] = {}
     for call in calls:
@@ -236,7 +237,7 @@ def save_other_version(root: Path) -> Generator[None]:
     root.mkdir(parents=True, exist_ok=True)
     manifest = root.joinpath('manifest.json')
     saved = read_manifest(root)
-    manifest.write_text('{"version": 2, "generation": 1}')
+    manifest.write_text(f'{{"version": {TABLE_VERSION + 1}, "generation": 1}}')
     try:
         yield
     finally:
@@ -259,11 +260,11 @@ class TestCallSequences:
     @example(
         calls=[
             ReplaceCall(batches=[create_fork(*fork) for fork in (('s1', 1), ('s3', 0), ('s2', 0))]),
-            MarkCall(source_ids=['transcript:s1']),
+            FlagCall(found=[], deleted=['transcript:s1']),
         ]
     ).via('forks that start together after a later one, then a mark that keeps the old generation')
     def test_a_new_instance_loads_the_last_batch_of_each_source(
-        self, calls: list[ReplaceCall | MarkCall]
+        self, calls: list[ReplaceCall | FlagCall]
     ) -> None:
         with TemporaryDirectory() as directory:
             root = Path(directory).joinpath('nested', 'store [1]')
@@ -274,8 +275,8 @@ class TestCallSequences:
     @given(calls=histories, last=any_call, failure=failures)
     def test_a_failed_write_changes_nothing(
         self,
-        calls: list[ReplaceCall | MarkCall],
-        last: ReplaceCall | MarkCall,
+        calls: list[ReplaceCall | FlagCall],
+        last: ReplaceCall | FlagCall,
         failure: tuple[Callable[[Path], AbstractContextManager[None]], type[Exception]],
     ) -> None:
         arrange, error = failure

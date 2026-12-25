@@ -24,6 +24,7 @@ FILE_EXTENSION = re.compile(
 HIDDEN_DOT = '__hidden_dot__'
 MISSING_FILE_TABLE = re.compile(rf"relation '[^\n]*{HIDDEN_DOT}[^\n]*' was not found")
 FILE_REFUSAL = 'reading files is not allowed, query the saved tables only'
+QUERY_LIMIT = 200
 
 
 def is_file_access(sql: str) -> bool:
@@ -45,7 +46,7 @@ def translate_polars_errors() -> Generator[None]:
         raise InvalidQueryError(reason=message.replace(HIDDEN_DOT, '.')) from error
 
 
-def run_query(tables: UsageTables, sql: str, *, limit: int = 200) -> pl.DataFrame:
+def run_query(tables: UsageTables, sql: str, *, limit: int = QUERY_LIMIT) -> pl.DataFrame:
     if is_file_access(sql):
         raise InvalidQueryError(reason=FILE_REFUSAL)
 
