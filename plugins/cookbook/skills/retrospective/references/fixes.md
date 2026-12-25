@@ -56,7 +56,7 @@ Number to watch: `denial_rate` of that tool.
 
 - **Slow** (`total_seconds` high): a narrower matcher, fewer events, or a faster command. When `timed_share` is well below 1, the real time is higher than shown.
 - **Failing** (`failed_share`): repair it with `create-hooks`.
-- **Blocking often** (`blocked_share`): the hook works, but Claude doesn't know the rule behind it. Have its message say what to do instead, and put the rule in `CLAUDE.md`.
+- **Blocking often** (`hook_blocks`): read what the hook said. When it is right, Claude doesn't know the rule behind it: have the message say what to do instead, and put the rule in `CLAUDE.md`. When it blocks on its own error (a config it can't read), repair the hook. When it blocks half-finished work after every edit, let it only format there and run the check when Claude stops.
 
 ## Context and delegation
 

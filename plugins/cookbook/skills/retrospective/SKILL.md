@@ -55,7 +55,7 @@ rygentic-usagetool collect --store STORE SCOPE
 - Before the first run, tell the user that it can take a few minutes, above all for all projects: it reads every transcript once, and the command may first download its analysis packages (about 230 MB). Later runs read only what changed and take seconds.
 - Give the command the longest timeout you can (10 minutes).
 - Run each command on its own, without pipes or redirects, so that it needs no extra approval. A long output is saved to a file for you: read that file.
-- Exit 1 means some files were unreadable and the rest was saved: go on, and mention it. Exit 2 means it could not run, with the reason in one line. "Run collect with the same scope first" and "another process holds the lock" say what to do. If the folder can't be written or `uv` is missing, tell the user what is needed and stop. Don't read the transcripts by hand instead.
+- Exit 1 means some files were unreadable and the rest was saved: go on, and mention it. Exit 2 means it could not run, with the reason in one line. "Run collect with the same scope first" and "another process holds the lock" say what to do. "Read-only file system" or "Permission denied" for the store usually comes from the sandbox around Bash commands: say so, and run the same `collect` once more outside the sandbox, if this session lets you ask for that. Only `collect` writes, so the other commands can stay in the sandbox. If that isn't possible, or `uv` is missing, tell the user what is needed and stop. Don't read the transcripts by hand instead.
 
 ## 3. Read the numbers
 
@@ -74,6 +74,7 @@ rygentic-usagetool report --store STORE SCOPE
 | `permission_friction` | denied calls by tool and by kind of denial |
 | `file_churn` | files edited over and over in one session. Denied edits are left out: they are under `permission_friction` |
 | `hook_overhead`, `delegation` | time and failures per hook, and per type of subagent |
+| `hook_blocks` | how often each hook stopped a call or sent it back. Each block costs another try, so many blocks matter even when the hook itself is fast |
 | `context_pressure` | whether more calls fail when the context is fuller; big sessions differ in other ways too |
 | `correlations`, `outliers` | hints on where to look. Never report one as a cause or as a finding by itself |
 
@@ -99,7 +100,7 @@ For each finding you mean to report, read one or two of its `examples`:
 rygentic-usagetool excerpt --session ID --entry UUID --context 4
 ```
 
-`excerpt` reads the transcript itself, so it takes no `--store`. Look for the error text, for what Claude tried next, and for what finally solved it. That is often a later message from the user, so raise `--context` until you see how it ended.
+`excerpt` reads the transcript itself, so it takes no `--store`. Look for the error text or the message of the hook that blocked, for what Claude tried next, and for what finally solved it. That is often a later message from the user, so raise `--context` until you see how it ended.
 
 Stop when the three costliest findings have a cause, or one or two excerpts each didn't show one. Name smaller findings in one line, straight from the report. Don't read the end of every session of a finding, and don't query again for a number the report already gave: each extra call re-reads the whole conversation, and it rarely changes a fix.
 
