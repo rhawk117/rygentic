@@ -1,6 +1,6 @@
 {
   "name": "rygentic",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "plugins for ai-enabled software development",
   "owner": {
     "name": "rhawk117"
@@ -28,6 +28,12 @@
       "name": "python-agent-tools",
       "source": "./plugins/python-agent-tools",
       "description": "Python development in Claude Code for projects managed by uv: skills that design, write, review, test and upgrade code through small worker agents, MCP servers for standard library docs and code facts, and hooks that ask before risky edits and format with ruff.",
+      "category": "development"
+    },
+    {
+      "name": "recontext",
+      "source": "./plugins/recontext",
+      "description": "A context management mod for Claude Code: it puts your own messages back word for word after a compaction, nudges Claude as the context window fills, gives it tools to save a checkpoint and compact, and holds back built-in tools you don't use.",
       "category": "development"
     }
   ]
