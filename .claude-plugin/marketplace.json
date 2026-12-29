@@ -1,6 +1,6 @@
 {
   "name": "rygentic",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "plugins for ai-enabled software development",
   "owner": {
     "name": "rhawk117"
@@ -34,6 +34,12 @@
       "name": "recontext",
       "source": "./plugins/recontext",
       "description": "A context management mod for Claude Code: it puts your own messages back word for word after a compaction, nudges Claude as the context window fills, gives it tools to save a checkpoint and compact, and holds back built-in tools you don't use.",
+      "category": "development"
+    },
+    {
+      "name": "red-thread",
+      "source": "./plugins/red-thread",
+      "description": "Investigates before you build in Claude Code: research by scouts that cite every claim and stop for your go-ahead, debugging to a confirmed cause, and plans of tickets and epics that become GitHub issues.",
       "category": "development"
     }
   ]

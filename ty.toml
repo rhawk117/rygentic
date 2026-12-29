@@ -5,7 +5,7 @@ root = ["packages"]
 
 [src]
 include = ["packages"]
-exclude = ["plugins/hudmaxx", "plugins/python-agent-tools", "plugins/recontext", "plugins/terraform-harness"]
+exclude = ["plugins/hudmaxx", "plugins/python-agent-tools", "plugins/recontext", "plugins/red-thread", "plugins/terraform-harness"]
 respect-ignore-files = true
 exclude-scripts = true
 
