@@ -1,7 +1,7 @@
 line-length = 100
 indent-width = 4
 force-exclude = true
-extend-exclude = ["plugins/hudmaxx", "plugins/python-agent-tools", "plugins/recontext", "plugins/terraform-harness"]
+extend-exclude = ["plugins/hudmaxx", "plugins/python-agent-tools", "plugins/recontext", "plugins/red-thread", "plugins/terraform-harness"]
 show-fixes = true
 
 [per-file-target-version]

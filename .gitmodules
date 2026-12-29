@@ -10,3 +10,6 @@
 [submodule "plugins/recontext"]
 	path = plugins/recontext
 	url = https://github.com/rhawk117/recontext.git
+[submodule "plugins/red-thread"]
+	path = plugins/red-thread
+	url = https://github.com/rhawk117/red-thread.git
