@@ -30,7 +30,7 @@ A [Claude Code](https://code.claude.com/docs) plugin marketplace for AI-enabled 
 | [`cookbook`](plugins/cookbook/README.md) | Skills for building Claude Code skills, subagents, hooks and rules, tuning when skills trigger, cleaning up prompts and prose, and finding what goes wrong in your past sessions, with the command-line checks they run |
 | [`hudmaxx`](https://github.com/rhawk117/hudmaxx#readme) | A heads-up display mod: a status line, usage gauges, a tools box, reply cards and agent rows, with warnings about context, cache, loop and usage pace problems |
 | [`python-agent-tools`](https://github.com/rhawk117/cc-python-tools#readme) | Works on Python projects managed by uv: skills that design, write, review, test and upgrade code through small worker agents, MCP servers for standard library docs and code facts, and hooks that ask before risky edits |
-| [`recontext`](https://github.com/rhawk117/recontext#readme) | A context management mod: puts your own messages back after a compaction, nudges Claude as the context fills, gives it tools to save a checkpoint and compact, and holds back built-in tools you don't use |
+| [`recontext`](https://github.com/rhawk117/recontext#readme) | A context management mod: tells Claude what its context costs, lets it clear the context itself with a note it writes, puts your own messages back after every clear and compaction, and holds back built-in tools you don't use |
 | [`red-thread`](https://github.com/rhawk117/red-thread#readme) | Investigates before you build: research by scouts that cite every claim and stop for your go-ahead, debugging to a confirmed cause, and plans of tickets and epics that become GitHub issues |
 
 ## Install
